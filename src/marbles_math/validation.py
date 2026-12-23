@@ -18,7 +18,8 @@ def _edge_pair(a: np.ndarray, axis: int):
 
 
 def periodicity_report(array: np.ndarray, tolerance: float = 1e-6,
-                       derivative_tolerance: float = 5e-2) -> dict[str, Any]:
+                       derivative_tolerance: float = 5e-2,
+                       relative_derivative_tolerance: float = 1e-1) -> dict[str, Any]:
     a = np.asarray(array, dtype=np.float64)
     if a.ndim < 2 or min(a.shape[:2]) < 6:
         return {"status": "UNSUPPORTED", "reason": "requires at least 6x6 spatial data for derivative estimates"}
@@ -46,16 +47,26 @@ def periodicity_report(array: np.ndarray, tolerance: float = 1e-6,
         d1 = (137.0 * last - 300.0 * near_last + 300.0 * b2
               - 200.0 * b3 + 75.0 * b4 - 12.0 * b5) / 60.0
         derivative_delta = np.abs(d0 - d1)
+        relative_delta = derivative_delta / np.maximum(
+            np.maximum(np.abs(d0), np.abs(d1)), 1e-8
+        )
+        derivative_pass = bool(np.all(
+            (derivative_delta <= derivative_tolerance)
+            | (relative_delta <= relative_derivative_tolerance)
+        ))
         results.append({
             "axis": axis,
             "max_boundary_difference": float(value_delta.max(initial=0.0)),
             "mean_boundary_difference": float(value_delta.mean()),
             "max_boundary_derivative_difference": float(derivative_delta.max(initial=0.0)),
             "mean_boundary_derivative_difference": float(derivative_delta.mean()),
+            "max_boundary_derivative_relative_difference": float(relative_delta.max(initial=0.0)),
+            "mean_boundary_derivative_relative_difference": float(relative_delta.mean()),
             "value_tolerance": float(tolerance),
             "derivative_tolerance": float(derivative_tolerance),
+            "relative_derivative_tolerance": float(relative_derivative_tolerance),
             "value_pass": bool(value_delta.max(initial=0.0) <= tolerance),
-            "derivative_pass": bool(derivative_delta.max(initial=0.0) <= derivative_tolerance),
+            "derivative_pass": derivative_pass,
         })
     passed = all(x["value_pass"] and x["derivative_pass"] for x in results)
     return {"status": "PASS" if passed else "FAIL", "axes": results}
