@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "marbles-math-procedural-materials"
+version = "0.2.0"
+description = "Deterministic mathematical foundation for stylized procedural PBR materials"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+
+[project.scripts]
+marbles-math-generate = "marbles_math.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+marbles_math = ["py.typed"]
