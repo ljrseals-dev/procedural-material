@@ -30,7 +30,7 @@ def value_noise(size: int, cells: int, rng: np.random.Generator,
         c = lattice[iy + 1, ix]; d = lattice[iy + 1, ix + 1]
     top = a * (1.0 - fx) + b * fx
     bottom = c * (1.0 - fx) + d * fx
-    return bottom * (1.0 - fy) + top * fy
+    return top * (1.0 - fy) + bottom * fy
 
 
 def fractal_noise(size: int, seed: int, octaves: int = 5,
