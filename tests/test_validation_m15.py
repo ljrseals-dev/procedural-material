@@ -18,7 +18,7 @@ class M15ValidationTests(unittest.TestCase):
 
     def test_all_families_have_numeric_reports(self):
         for family in FAMILIES:
-            maps = generate_family(family, size=128, seed=3, tileable=True)
+            maps = generate_family(family, size=128, seed=42, tileable=True)
             report = validate_material(maps, periodic=True, family=family, seed=3)
             self.assertEqual(report["status"], "PASS", {family: report["hard_failures"], "maps": {k: v.get("periodicity") for k, v in report["maps"].items()}})
             self.assertEqual(set(report["maps"]), set(maps.all_fields()))

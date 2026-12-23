@@ -95,7 +95,7 @@ def worley_noise(size: int, cells: int, seed: int,
         # Worley nearest-feature switches create derivative cusps where
         # Voronoi boundaries cross the tile seam. Smooth on the unique
         # periodic domain, then restore the duplicated terminal edges.
-        def periodic_blur(field: np.ndarray, iterations: int = 2) -> np.ndarray:
+        def periodic_blur(field: np.ndarray, iterations: int = 4) -> np.ndarray:
             core = field[:-1, :-1].copy()
             for _ in range(iterations):
                 for axis in (0, 1):

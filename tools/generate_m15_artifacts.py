@@ -40,7 +40,7 @@ def main() -> None:
             preview_files=render_report["previews"],
         )
         if report["status"] != "PASS":
-            raise SystemExit(f"{family} validation failed: {report['hard_failures']}")
+            raise SystemExit(f"{family} validation failed: {report}")
         (folder / "material-validation.json").write_text(json.dumps(report, indent=2, sort_keys=True))
         (folder / "render-index.json").write_text(json.dumps(render_report, indent=2, sort_keys=True))
 
