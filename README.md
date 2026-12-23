@@ -111,3 +111,8 @@ validation and export state.
 Graph nodes that support periodic processing inherit the graph's tileable flag
 unless the recipe explicitly overrides the node parameter. This keeps graph
 batch normal, AO, snow, and moss operations aligned with source-map semantics.
+
+Derivative acceptance records both absolute and relative seam-derivative
+differences. A sample passes when either the absolute or relative configured
+tolerance is satisfied, preventing high-slope normal channels from being
+misclassified solely by their scale.
