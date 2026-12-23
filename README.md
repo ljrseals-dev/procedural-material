@@ -140,3 +140,6 @@ local occlusion maximum operation.
 The periodic regression suite now uses the same fixed seed as the CI evidence
 bundle, so reference-scene generation and the test gate exercise identical
 material samples.
+
+The CI evidence artifact is generated once on Python 3.11 to avoid duplicating
+identical reference renders across the three-version compatibility matrix.
