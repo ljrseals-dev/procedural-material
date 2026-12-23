@@ -84,3 +84,7 @@ spatial axis; inputs smaller than 6x6 are explicitly UNSUPPORTED for this gate.
 CI also generates an evidence bundle containing all eight reference scene PNG
 pairs, per-family validation reports, a graph batch, a glTF fixture with local
 validation, and a SHA-256 manifest; the bundle is uploaded as a workflow artifact.
+
+The M15 seam regressions also cover the vertical-axis value-noise interpolation
+path, including a previously reversed interpolation blend that created a
+derivative discontinuity despite matching edge texel values.
