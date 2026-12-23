@@ -36,19 +36,26 @@ def value_noise(size: int, cells: int, rng: np.random.Generator,
 def fractal_noise(size: int, seed: int, octaves: int = 5,
                   persistence: float = 0.52, base_cells: int = 3,
                   tileable: bool = False) -> np.ndarray:
-    if octaves < 1 or not 0.0 < persistence < 1.0:
-        raise ValueError("octaves must be positive and persistence in (0, 1)")
+    if size < 2 or octaves < 1 or not 0.0 < persistence < 1.0:
+        raise ValueError("size must be >= 2, octaves positive, and persistence in (0, 1)")
     if base_cells < 1:
         raise ValueError("base_cells must be >= 1")
+    # Avoid aliasing frequencies that cannot be represented by the requested
+    # resolution. Keep at least one octave and preserve deterministic seed use.
+    max_cells = max(1, size // 4)
+    effective_base = min(base_cells, max_cells)
     rng = np.random.default_rng(seed)
     total = np.zeros((size, size), dtype=np.float64)
     amplitude, amplitude_sum = 1.0, 0.0
     for octave in range(octaves):
-        layer = value_noise(size, base_cells * (2 ** octave), rng, tileable=tileable)
+        cells = effective_base * (2 ** octave)
+        if cells > max_cells:
+            break
+        layer = value_noise(size, cells, rng, tileable=tileable)
         total += layer * amplitude
         amplitude_sum += amplitude
         amplitude *= persistence
-    result = total / amplitude_sum
+    result = total / amplitude_sum if amplitude_sum else total
     lo, hi = float(result.min()), float(result.max())
     return (result - lo) / (hi - lo) if hi > lo else np.zeros_like(result)
 
