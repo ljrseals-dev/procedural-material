@@ -70,3 +70,7 @@ share the same renderer defaults, camera, and lighting.
 The CI matrix installs the editable package and runs the complete unittest and
 CLI integration suite on Python 3.10, 3.11, and 3.12. An external Khronos glTF
 validator and DCC-engine import tests remain separate acceptance gates.
+
+The current M15 branch includes explicit graph output-port regression cases and
+reports the per-axis seam derivative deltas so a failing tileability claim can
+be traced to the specific generated map.
