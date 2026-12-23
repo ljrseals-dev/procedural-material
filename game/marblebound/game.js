@@ -98,14 +98,14 @@ function drawPlayer(cx,cy){
  if(player.attack>0){ctx.strokeStyle="#e8f5b8";ctx.lineWidth=4;ctx.beginPath();ctx.arc(player.face.x*13,player.face.y*13,22,-1.3,1.3);ctx.stroke()}
  ctx.restore();
 }
-function drawParticles(cx,cy,dt){
- for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.fillRect(p.x-cx,p.y-cy,4,4)}
+function drawParticles(cx,cy){
+ for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.fillRect(p.x-cx,p.y-cy,4,4)}
  ctx.globalAlpha=1;particles=particles.filter(p=>p.life>0);
 }
 function draw(){
  const cx=Math.max(0,Math.min(worldW-canvas.width,player.x-canvas.width/2));
  const cy=Math.max(0,Math.min(worldH-canvas.height,player.y-canvas.height/2));
- ctx.clearRect(0,0,canvas.width,canvas.height);drawWorld(cx,cy);drawRelics(cx,cy);drawEnemies(cx,cy);drawPlayer(cx,cy);drawParticles(cx,cy,0);
+ ctx.clearRect(0,0,canvas.width,canvas.height);drawWorld(cx,cy);drawRelics(cx,cy);drawEnemies(cx,cy);drawPlayer(cx,cy);drawParticles(cx,cy);
  const g=ctx.createRadialGradient(canvas.width/2,canvas.height/2,130,canvas.width/2,canvas.height/2,560);g.addColorStop(0,"#0000");g.addColorStop(1,"#07100c55");ctx.fillStyle=g;ctx.fillRect(0,0,canvas.width,canvas.height);
  if(paused&&running){ctx.fillStyle="#07100bcc";ctx.fillRect(0,0,960,600);ctx.fillStyle="#edf3e7";ctx.textAlign="center";ctx.font="800 38px system-ui";ctx.fillText("PAUSED",480,300)}
 }
@@ -128,6 +128,7 @@ function update(dt){
  for(const r of relics)if(!r.got&&Math.hypot(player.x-r.x,player.y-r.y)<26){r.got=true;score++;hudUpdate();burst(r.x,r.y,"#d8f3a5");toast("Matter relic recovered · "+score+"/8")}
  if(keys.has("Space")&&!keys.has("_spaceLock")){keys.add("_spaceLock");attack()}
  if(!keys.has("Space"))keys.delete("_spaceLock");
+ for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt} particles=particles.filter(p=>p.life>0);
 }
 function attack(){
  player.attack=.22;let hit=false;
