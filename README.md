@@ -92,3 +92,7 @@ derivative discontinuity despite matching edge texel values.
 CLI regression coverage now exercises graph validation/batches, material
 validation, glTF checks, sphere/plane rendering, and the eight-family reference
 scene command.
+
+Tileable Worley fields apply a periodic-domain binomial smoothing pass to
+remove nearest-feature derivative cusps at the wrap boundary while preserving
+their procedural cellular character.
