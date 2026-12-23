@@ -45,6 +45,8 @@ def main() -> None:
     p.add_argument("--recipe", default=None, help="Path to MaterialGraph/Recipe JSON")
     args = p.parse_args()
 
+    if args.validate_graph and not args.recipe:
+        raise SystemExit("--validate-graph requires --recipe")
     snow_opacity = args.snow_opacity if args.snow_buildup is None else args.snow_buildup
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

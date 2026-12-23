@@ -184,8 +184,8 @@ def export_gltf_material(maps: MaterialMaps, output_dir: str | Path,
     Requires the exported files to exist in output_dir (call export_maps first
     with the same fmt). Raises if referenced files are missing.
     """
-    if fmt not in ("ppm", "png"):
-        raise ValueError("fmt must be 'ppm' or 'png'")
+    if fmt != "png":
+        raise ValueError("glTF image URIs require PNG; PPM is not a glTF core image format")
     out = Path(output_dir)
     uri_albedo = _uri_for(fmt, "albedo")
     uri_normal = _uri_for(fmt, "normal")
@@ -212,6 +212,11 @@ def export_gltf_material(maps: MaterialMaps, output_dir: str | Path,
         ],
         "materials": [{
             "name": material_name,
+            "extras": {"marblesMath": {
+                "ormChannels": {"R": "ambientOcclusion", "G": "roughness", "B": "metallic"},
+                "imageSha256": {u: hashlib.sha256((out / u).read_bytes()).hexdigest()
+                                for u in (uri_albedo, uri_normal, uri_orm)},
+            }},
             "pbrMetallicRoughness": {
                 "baseColorTexture": {"index": 0},
                 "metallicRoughnessTexture": {"index": 2},

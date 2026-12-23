@@ -48,6 +48,13 @@ class GraphTests(unittest.TestCase):
             g2 = load_graph(p)
         self.assertEqual(g.to_dict(), g2.to_dict())
 
+    def test_disconnected_node_rejected(self):
+        g = MaterialGraph(nodes=[
+            GraphNode(id="src", type="source"),
+            GraphNode(id="unused", type="source"),
+        ], output_node="src")
+        self.assertTrue(any("disconnected from output" in e for e in validate_graph(g)))
+
     def test_recipe_shim(self):
         r = MaterialRecipe(name="stone", size=32, seed=2,
                            layers=[{"node": "snow", "params": {"coverage": 0.4}}])

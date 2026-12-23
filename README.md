@@ -26,3 +26,36 @@ python -m unittest discover -s tests -v
 
 Determinism · bounds [0,1] · resolution independence · opt-in seamless tiling ·
 no global RNG · no new third-party deps · validated public params.
+
+
+## M15 validation and rendering
+
+M15 adds numerical map reports, graph-semantic batch generation, a deterministic
+NumPy PBR *approximation*, and local glTF structure checks. The preview renderer
+consumes the generated `MaterialMaps`; it is a diagnostic approximation, not
+a physically exact path tracer or a Blender/Unreal import test.
+
+```bash
+# Generate maps, validate them, and render sphere/plane previews
+python -m marbles_math.cli --family stone --size 256 --seed 42 --out ./out \
+  --format png --report --validate --render --gltf --validate-gltf
+
+# Validate and batch-evaluate a graph without replacing its node operations
+python -m marbles_math.cli --recipe graph.json --validate-graph --batch 4 \
+  --seed 100 --out ./graph-out --render
+
+# Generate the eight standard family sphere/plane reference scenes
+python -m marbles_math.cli --family stone --size 256 --out ./out --reference-scenes
+```
+
+The bundled PNG reader intentionally supports only 8-bit grayscale/RGB PNG,
+non-interlaced, compression/filter method 0, and PNG filter 0. It validates
+chunk boundaries, CRCs, dimensions, and bounded decompression. It is not a
+general PNG decoder. The local glTF validator checks references and relative
+files; the Khronos validator is reported separately as NOT RUN unless invoked
+externally. The Unreal JSON remains a descriptor, not a generated `.uasset`.
+
+Material validity is a hard PASS/FAIL gate. Distribution and mean/stddev
+statistics are descriptive and are not collapsed into an unexplained quality
+score. Periodicity compares opposing boundary values and edge derivatives;
+a generator is not made periodic by the validator.

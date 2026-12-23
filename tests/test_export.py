@@ -38,6 +38,23 @@ class ExportTests(unittest.TestCase):
             back = read_png(p)
         np.testing.assert_array_equal(_to_u8(back), _to_u8(img))
 
+    def test_png_crc_corruption_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "bad.png"
+            write_png(p, np.zeros((8, 8)))
+            raw = bytearray(p.read_bytes())
+            raw[29] ^= 0x01
+            p.write_bytes(raw)
+            with self.assertRaisesRegex(ValueError, "CRC"):
+                read_png(p)
+
+    def test_png_truncation_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "short.png"
+            p.write_bytes(b"\\x89PNG\\r\\n\\x1a\\n" + b"\\x00" * 4)
+            with self.assertRaises(ValueError):
+                read_png(p)
+
     def test_png_writes_signature(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "x.png"

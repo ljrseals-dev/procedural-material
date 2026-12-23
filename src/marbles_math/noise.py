@@ -60,7 +60,7 @@ def worley_noise(size: int, cells: int, seed: int,
     rng = np.random.default_rng(seed)
     pts_y = rng.random((cells, cells), dtype=np.float64)
     pts_x = rng.random((cells, cells), dtype=np.float64)
-    coords = np.linspace(0.0, float(cells), size, endpoint=False)
+    coords = np.linspace(0.0, float(cells), size, endpoint=tileable)
     gx, gy = np.meshgrid(coords, coords, indexing="xy")
     cx = np.floor(gx).astype(np.int64)
     cy = np.floor(gy).astype(np.int64)

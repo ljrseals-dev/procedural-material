@@ -261,10 +261,41 @@ def validate_graph(g: MaterialGraph) -> list[str]:
     if seen != len(g.nodes):
         errors.append("graph contains a cycle")
 
-    if g.output_node is None and g.nodes:
-        errors.append("output_node must be set when nodes are present")
-    if g.output_node is not None and g.output_node not in id_set:
+    if g.output_node is None:
+        errors.append("output_node must select a node that exposes the required 'maps' output")
+    elif g.output_node not in id_set:
         errors.append(f"output_node {g.output_node!r} not in nodes")
+    else:
+        selected = next(n for n in g.nodes if n.id == g.output_node)
+        selected_type = NODE_REGISTRY.get(selected.type)
+        if selected_type is None:
+            errors.append(f"output node {selected.id!r} has unknown type {selected.type!r}; expected output 'maps'; available outputs: []")
+        elif "maps" not in selected_type.outputs:
+            errors.append(
+                f"output node {selected.id!r} (type {selected.type!r}) "
+                f"does not expose expected output 'maps'; available outputs: "
+                f"{list(selected_type.outputs)!r}"
+            )
+        # Every declared node must contribute to the selected output. This
+        # catches accidental orphaned operations instead of silently ignoring them.
+        else:
+            ancestors = set()
+            pending = [selected.id]
+            by_id = {n.id: n for n in g.nodes}
+            while pending:
+                current = pending.pop()
+                if current in ancestors:
+                    continue
+                ancestors.add(current)
+                node = by_id.get(current)
+                if node is not None:
+                    for ref in node.input_edges.values():
+                        source = ref.split(".", 1)[0]
+                        if source in id_set:
+                            pending.append(source)
+            orphaned = sorted(id_set - ancestors)
+            if orphaned:
+                errors.append(f"nodes disconnected from output {g.output_node!r}: {orphaned}")
 
     return errors
 
@@ -322,17 +353,32 @@ def evaluate_graph(g: MaterialGraph) -> MaterialMaps:
         params.setdefault("texel_size", g.texel_size)
         if n.type == "source":
             src_params = {"family": g.family, "params": g.params}
-            values[n.id] = nt.fn(src_params, ctx)
+            result = nt.fn(src_params, ctx)
         else:
-            values[n.id] = nt.fn(inputs, params)
+            result = nt.fn(inputs, params)
+        if not isinstance(result, dict):
+            raise TypeError(
+                f"node {n.id!r} (type {n.type!r}) evaluator must return a dict "
+                f"for declared outputs {list(nt.outputs)!r}"
+            )
+        missing_outputs = [port for port in nt.outputs if port not in result]
+        if missing_outputs:
+            raise ValueError(
+                f"node {n.id!r} (type {n.type!r}) failed its output contract; "
+                f"missing declared outputs {missing_outputs!r}; "
+                f"available outputs: {sorted(result)!r}"
+            )
+        values[n.id] = result
 
-    if g.output_node is None:
-        # No overlay nodes: source only.
-        return generate_family(g.family, size=g.size, seed=g.seed,
-                               tileable=g.tileable,
-                               texel_size=g.texel_size, **g.params)
-    out = values[g.output_node]["maps"]
-    return out
+    selected_values = values[g.output_node]
+    if "maps" not in selected_values:
+        selected = next(n for n in g.nodes if n.id == g.output_node)
+        available = sorted(selected_values)
+        raise ValueError(
+            f"output node {selected.id!r} (type {selected.type!r}) "
+            f"did not return required output 'maps'; available outputs: {available!r}"
+        )
+    return selected_values["maps"]
 
 
 def save_graph(g: MaterialGraph, path: str | Path) -> Path:

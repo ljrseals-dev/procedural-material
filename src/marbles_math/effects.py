@@ -19,8 +19,17 @@ def _gradients(height: np.ndarray, texel_size: float | None,
     """
     h, w = height.shape
     if periodic:
-        dy = (np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)) * 0.5
-        dx = (np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)) * 0.5
+        # Tileable generators store a duplicated terminal row/column. Work on
+        # the unique periodic domain and copy derivatives onto that duplicate.
+        core = height[:-1, :-1]
+        dy_core = (np.roll(core, -1, axis=0) - np.roll(core, 1, axis=0)) * 0.5
+        dx_core = (np.roll(core, -1, axis=1) - np.roll(core, 1, axis=1)) * 0.5
+        dy = np.empty_like(height)
+        dx = np.empty_like(height)
+        dy[:-1, :-1], dx[:-1, :-1] = dy_core, dx_core
+        dy[-1, :-1], dx[-1, :-1] = dy_core[0, :], dx_core[0, :]
+        dy[:-1, -1], dx[:-1, -1] = dy_core[:, 0], dx_core[:, 0]
+        dy[-1, -1], dx[-1, -1] = dy_core[0, 0], dx_core[0, 0]
     else:
         dy, dx = np.gradient(height)
     if texel_size is None:
