@@ -49,15 +49,16 @@ def periodicity_report(array: np.ndarray, tolerance: float = 1e-6,
         d1 = (137.0 * last - 300.0 * near_last + 300.0 * b2
               - 200.0 * b3 + 75.0 * b4 - 12.0 * b5) / 60.0
         if vector_mode:
-            # Normal maps encode a unit vector. Compare derivative magnitudes
-            # in vector space so sign reversals around a zero-slope seam are
-            # not mistaken for a discontinuity in the normal field.
-            derivative_delta = np.abs(
-                np.linalg.norm(d0, axis=-1) - np.linalg.norm(d1, axis=-1)
-            )
-            derivative_scale = np.maximum(
-                np.linalg.norm(d0, axis=-1), np.linalg.norm(d1, axis=-1)
-            )
+            # Normal maps are unit vectors: compare angular change per texel
+            # on each side of the seam, not independent RGB-channel slopes.
+            n0 = first / np.maximum(np.linalg.norm(first, axis=-1, keepdims=True), 1e-8)
+            n1 = near_first / np.maximum(np.linalg.norm(near_first, axis=-1, keepdims=True), 1e-8)
+            n_last = last / np.maximum(np.linalg.norm(last, axis=-1, keepdims=True), 1e-8)
+            n_prev = near_last / np.maximum(np.linalg.norm(near_last, axis=-1, keepdims=True), 1e-8)
+            d0 = np.arccos(np.clip(np.sum(n0 * n1, axis=-1), -1.0, 1.0))
+            d1 = np.arccos(np.clip(np.sum(n_last * n_prev, axis=-1), -1.0, 1.0))
+            derivative_delta = np.abs(d0 - d1)
+            derivative_scale = np.maximum(d0, d1)
         else:
             derivative_delta = np.abs(d0 - d1)
             derivative_scale = np.maximum(np.abs(d0), np.abs(d1))
