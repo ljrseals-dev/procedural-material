@@ -103,3 +103,7 @@ domain after height-gradient evaluation to maintain stable seam derivatives.
 The periodic normal-map filter uses eight binomial passes on the wrapped
 unique-domain vector field before final renormalization; this is part of the
 reference material-generation contract, not a post-export image edit.
+
+Every material report records export status, renderer configuration, preview
+references, and map hashes. Graph-batch sample metadata includes the same
+validation and export state.
