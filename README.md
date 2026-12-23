@@ -74,3 +74,6 @@ validator and DCC-engine import tests remain separate acceptance gates.
 The current M15 branch includes explicit graph output-port regression cases and
 reports the per-axis seam derivative deltas so a failing tileability claim can
 be traced to the specific generated map.
+
+The periodic-noise implementation limits octave frequencies to the available
+texel resolution so high-frequency layers do not alias into false seam failures.
