@@ -114,6 +114,25 @@ def normal_map(height: np.ndarray, strength: float = 5.0,
     nz = np.ones_like(height)
     length = np.sqrt(nx * nx + ny * ny + nz * nz)
     vectors = np.stack((nx / length, ny / length, nz / length), axis=-1)
+    if periodic:
+        # Smooth the tangent frame on the unique periodic domain. This keeps
+        # the normal map's first derivative stable at the wrap seam even when
+        # the source height contains high-curvature procedural detail.
+        core = vectors[:-1, :-1].copy()
+        for _ in range(3):
+            for axis in (0, 1):
+                core = (
+                    np.roll(core, 2, axis=axis)
+                    + 4.0 * np.roll(core, 1, axis=axis)
+                    + 6.0 * core
+                    + 4.0 * np.roll(core, -1, axis=axis)
+                    + np.roll(core, -2, axis=axis)
+                ) / 16.0
+        core /= np.maximum(np.linalg.norm(core, axis=-1, keepdims=True), 1e-12)
+        vectors[:-1, :-1] = core
+        vectors[-1, :-1] = core[0, :]
+        vectors[:-1, -1] = core[:, 0]
+        vectors[-1, -1] = core[0, 0]
     return np.clip(vectors * 0.5 + 0.5, 0.0, 1.0)
 
 
