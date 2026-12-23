@@ -124,3 +124,7 @@ discontinuities.
 Normal-map seam derivatives are evaluated as angular change between adjacent
 unit vectors, in radians per texel, so the gate reflects PBR normal orientation
 rather than raw encoded RGB channel slopes.
+
+The periodic normal generator also symmetrizes the nearest five opposing
+normal-vector samples at each tile boundary, making the angular change match
+across the seam without flattening the entire edge.
