@@ -119,7 +119,7 @@ def normal_map(height: np.ndarray, strength: float = 5.0,
         # the normal map's first derivative stable at the wrap seam even when
         # the source height contains high-curvature procedural detail.
         core = vectors[:-1, :-1].copy()
-        for _ in range(3):
+        for _ in range(8):
             for axis in (0, 1):
                 core = (
                     np.roll(core, 2, axis=axis)
