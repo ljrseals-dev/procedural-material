@@ -88,3 +88,7 @@ validation, and a SHA-256 manifest; the bundle is uploaded as a workflow artifac
 The M15 seam regressions also cover the vertical-axis value-noise interpolation
 path, including a previously reversed interpolation blend that created a
 derivative discontinuity despite matching edge texel values.
+
+CLI regression coverage now exercises graph validation/batches, material
+validation, glTF checks, sphere/plane rendering, and the eight-family reference
+scene command.
