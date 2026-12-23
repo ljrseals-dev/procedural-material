@@ -69,7 +69,7 @@ def read_png(path: Path) -> np.ndarray:
     raw = Path(path).read_bytes()
     if len(raw) > 128 * 1024 * 1024:
         raise ValueError("PNG exceeds 128 MiB safety limit")
-    if len(raw) < 8 or raw[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+    if len(raw) < 8 or raw[:8] != bytes((137, 80, 78, 71, 13, 10, 26, 10)):
         raise ValueError("not a PNG")
     pos = 8
     w = h = color_type = None

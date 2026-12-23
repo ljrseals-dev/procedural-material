@@ -13,13 +13,14 @@ class M15ValidationTests(unittest.TestCase):
     def test_periodic_noise_boundary(self):
         from marbles_math.noise import fractal_noise
         a = fractal_noise(32, 7, tileable=True)
-        self.assertEqual(periodicity_report(a)["status"], "PASS")
+        report = periodicity_report(a)
+        self.assertEqual(report["status"], "PASS", report)
 
     def test_all_families_have_numeric_reports(self):
         for family in FAMILIES:
             maps = generate_family(family, size=32, seed=3, tileable=True)
             report = validate_material(maps, periodic=True, family=family, seed=3)
-            self.assertEqual(report["status"], "PASS", family)
+            self.assertEqual(report["status"], "PASS", {family: report["hard_failures"], "maps": {k: v.get("periodicity") for k, v in report["maps"].items()}})
             self.assertEqual(set(report["maps"]), set(maps.all_fields()))
 
 
