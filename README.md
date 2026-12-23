@@ -128,3 +128,7 @@ rather than raw encoded RGB channel slopes.
 The periodic normal generator also symmetrizes the nearest five opposing
 normal-vector samples at each tile boundary, making the angular change match
 across the seam without flattening the entire edge.
+
+The Fabric family's binary step checker was replaced by a smooth periodic
+cosine blend, preserving the warp/weft pattern while removing the tile-edge
+roughness, height, and AO derivative discontinuity.
