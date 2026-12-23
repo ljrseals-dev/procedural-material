@@ -42,7 +42,7 @@ def fractal_noise(size: int, seed: int, octaves: int = 5,
         raise ValueError("base_cells must be >= 1")
     # Avoid aliasing frequencies that cannot be represented by the requested
     # resolution. Keep at least one octave and preserve deterministic seed use.
-    max_cells = max(1, size // 4)
+    max_cells = max(1, size // 8)
     effective_base = min(base_cells, max_cells)
     rng = np.random.default_rng(seed)
     total = np.zeros((size, size), dtype=np.float64)
@@ -100,7 +100,7 @@ def periodic_1d_streak(size: int, seed: int, axis: int) -> np.ndarray:
         raise ValueError("size must be >= 3")
     if axis not in (0, 1):
         raise ValueError("axis must be 0 or 1")
-    cells = max(2, size // 4)
+    cells = max(2, size // 8)
     rng = np.random.default_rng(seed)
     lattice = rng.random(cells, dtype=np.float64)
     coords = np.linspace(0.0, float(cells), size, endpoint=True)
