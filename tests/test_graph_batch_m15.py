@@ -21,6 +21,7 @@ class GraphBatchTests(unittest.TestCase):
         self.assertEqual([x["seed"] for x in first], [20, 21])
         self.assertEqual([hash_material(x["maps"]) for x in first],
                          [hash_material(x["maps"]) for x in second])
+        self.assertTrue(all(x["validation"]["status"] == "PASS" for x in first))
         self.assertNotEqual(hash_material(first[0]["maps"]), hash_material(first[1]["maps"]))
 
     def test_graph_parameters_are_evaluated(self):

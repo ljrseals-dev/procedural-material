@@ -349,12 +349,13 @@ def evaluate_graph(g: MaterialGraph) -> MaterialMaps:
                                      f"references missing {ref!r}")
                 inputs[port] = src_val[src_port]
         params = dict(n.params)
-        params.setdefault("periodic", g.tileable)
         params.setdefault("texel_size", g.texel_size)
         if n.type == "source":
             src_params = {"family": g.family, "params": g.params}
             result = nt.fn(src_params, ctx)
         else:
+            if n.type in ("snow", "moss", "normal", "ao"):
+                params.setdefault("periodic", g.tileable)
             result = nt.fn(inputs, params)
         if not isinstance(result, dict):
             raise TypeError(
