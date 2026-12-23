@@ -1,25 +1,24 @@
-# MARBLES-MATH — Procedural Material Foundation (v0.3.0)
+# MARBLES-MATH — Procedural Material Foundation (v0.4.0)
 
 Deterministic, resolution-independent, optionally seamless-tileable mathematical
 foundation for stylized procedural PBR materials. **NumPy only.**
 
-## Milestones M0–M10
+## Milestones M0–M14
 
-| M | Capability |
-|---|------------|
-| M0–M4 | Scaffold, resolution independence, tiling, param semantics, metrics |
-| M5 | Periodic gradients, slope_floor=0 snow gating, coverage calibration |
-| M6 | 8 families: stone, wood, metal, ceramic, leather, fabric, snow, moss |
-| M7 | Full PBR: metallic + ambient_occlusion |
-| M8 | JSON material recipes (node graph + topo eval) |
-| M9 | PNG (stdlib zlib), glTF material stub, Unreal JSON sidecar |
-| M10 | Batch generator, SHA-256 visual hashes, family-aware diversity |
+| Range | Capability |
+|-------|------------|
+| M0–M4 | Scaffold, resolution independence, tiling, params, metrics |
+| M5–M10 | Periodic gradients, 8 families, full PBR, recipes, PNG/glTF, hashing |
+| M11 | Periodic metal, schema-valid glTF + ORM pack, export fidelity, CLI routing |
+| M12 | Real typed material graph (ports, edges, validation, topo eval) |
+| M13 | PBR validation matrix, exact periodic seams, normal convention |
+| M14 | Engine integration: PNG reader, glTF 2.0, Unreal sidecar with SHA-256 |
 
 ## Quick start
 
 ```bash
 python -m pip install -e .
-python -m marbles_math.cli --family wood --size 256 --seed 42 --out ./out --format png --gltf --unreal
+python -m marbles_math.cli --family metal --size 256 --seed 42   --out ./out --format png --gltf --unreal
 python -m unittest discover -s tests -v
 ```
 

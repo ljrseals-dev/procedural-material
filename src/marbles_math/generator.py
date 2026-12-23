@@ -16,11 +16,22 @@ class MaterialMaps:
     metallic: np.ndarray | None = None
     ambient_occlusion: np.ndarray | None = None
 
+    def all_fields(self) -> dict[str, np.ndarray]:
+        out = {
+            "albedo": self.albedo, "normal": self.normal,
+            "roughness": self.roughness, "height": self.height,
+            "snow": self.snow, "moss": self.moss,
+        }
+        if self.metallic is not None:
+            out["metallic"] = self.metallic
+        if self.ambient_occlusion is not None:
+            out["ambient_occlusion"] = self.ambient_occlusion
+        return out
+
 
 def ambient_occlusion_from_height(height: np.ndarray, radius: int = 4,
                                   strength: float = 1.5,
                                   periodic: bool = False) -> np.ndarray:
-    """Cheap horizon-based AO: compare height to local max over a square window."""
     if radius < 1:
         raise ValueError("radius must be >= 1")
     if strength <= 0:
@@ -35,7 +46,6 @@ def ambient_occlusion_from_height(height: np.ndarray, radius: int = 4,
             if periodic:
                 shifted = np.roll(np.roll(height, dy, axis=0), dx, axis=1)
             else:
-                shifted = np.empty_like(height)
                 ys = np.clip(np.arange(h) + dy, 0, h - 1)
                 xs = np.clip(np.arange(w) + dx, 0, w - 1)
                 shifted = height[np.ix_(ys, xs)]
@@ -67,7 +77,6 @@ def generate_material(size: int = 256, seed: int = 42,
     height = fractal_noise(size, seed, octaves=5, tileable=tileable)
     detail = fractal_noise(size, seed + 1, octaves=4, base_cells=7, tileable=tileable)
     height = np.clip(0.78 * height + 0.22 * detail, 0.0, 1.0)
-
     snow = snow_mask(height, coverage=snow_coverage, texel_size=texel_size,
                      periodic=tileable, slope_floor=slope_floor)
     moss = moss_mask(height, detail, density=moss_density, texel_size=texel_size,
@@ -76,7 +85,6 @@ def generate_material(size: int = 256, seed: int = 42,
     stone = np.array([0.43, 0.34, 0.27], dtype=np.float64)
     snow_color = np.array([0.83, 0.88, 0.94], dtype=np.float64)
     moss_color = np.array([0.19, 0.31, 0.16], dtype=np.float64)
-
     variation = (detail - 0.5) * 0.12
     base = np.clip(stone[None, None, :] + variation[..., None], 0.0, 1.0)
 

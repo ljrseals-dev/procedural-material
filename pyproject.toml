@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "marbles-math-procedural-materials"
-version = "0.3.0"
+version = "0.4.0"
 description = "Deterministic mathematical foundation for stylized procedural PBR materials"
 readme = "README.md"
 requires-python = ">=3.10"

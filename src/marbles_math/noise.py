@@ -55,23 +55,16 @@ def fractal_noise(size: int, seed: int, octaves: int = 5,
 
 def worley_noise(size: int, cells: int, seed: int,
                  tileable: bool = True) -> tuple[np.ndarray, np.ndarray]:
-    """Cellular (Worley) noise. Returns (F1, F2-F1).
-
-    F1 is the distance to the nearest feature point (normalized to [0,1]).
-    F2-F1 is the ridge distance; small values mark cell borders.
-    """
     if size < 2 or cells < 1:
         raise ValueError("size must be >= 2 and cells must be >= 1")
     rng = np.random.default_rng(seed)
     pts_y = rng.random((cells, cells), dtype=np.float64)
     pts_x = rng.random((cells, cells), dtype=np.float64)
-
     coords = np.linspace(0.0, float(cells), size, endpoint=False)
     gx, gy = np.meshgrid(coords, coords, indexing="xy")
     cx = np.floor(gx).astype(np.int64)
     cy = np.floor(gy).astype(np.int64)
     fx = gx - cx; fy = gy - cy
-
     best1 = np.full((size, size), np.inf)
     best2 = np.full((size, size), np.inf)
     for dy in (-1, 0, 1):
@@ -92,3 +85,20 @@ def worley_noise(size: int, cells: int, seed: int,
     f1 = np.clip(best1 / 1.41421356237, 0.0, 1.0)
     f2m1 = np.clip((best2 - best1), 0.0, 1.0)
     return f1, f2m1
+
+
+def periodic_1d_streak(size: int, seed: int, axis: int) -> np.ndarray:
+    """1D periodic noise, broadcast to (size, size) along the given axis.
+
+    Used by metal brushing so the field wraps in both directions.
+    """
+    if size < 2:
+        raise ValueError("size must be >= 2")
+    if axis not in (0, 1):
+        raise ValueError("axis must be 0 or 1")
+    rng = np.random.default_rng(seed)
+    v = rng.random(size, dtype=np.float64)
+    # Tile the 1D field across the other axis; wrap is automatic.
+    if axis == 0:
+        return np.broadcast_to(v[:, None], (size, size)).copy()
+    return np.broadcast_to(v[None, :], (size, size)).copy()

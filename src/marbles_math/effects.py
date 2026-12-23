@@ -11,7 +11,12 @@ def smoothstep(edge0: float, edge1: float, x: np.ndarray) -> np.ndarray:
 
 def _gradients(height: np.ndarray, texel_size: float | None,
                periodic: bool) -> tuple[np.ndarray, np.ndarray]:
-    """Return (dy, dx). When periodic, use central differences with wrap."""
+    """Return (dy, dx).
+
+    When periodic=True, uses wrap-around central differences so that the
+    derivative at the seam is exactly the periodic derivative. This is the
+    property M13 tests for.
+    """
     h, w = height.shape
     if periodic:
         dy = (np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)) * 0.5
@@ -44,19 +49,12 @@ def snow_mask(height: np.ndarray, coverage: float = 0.70,
               texel_size: float | None = None,
               periodic: bool = False,
               slope_floor: float = 0.0) -> np.ndarray:
-    """Height-driven snow with slope gating.
-
-    slope_floor : float in [0, 1]
-        0.0 (default) -> steep slopes drop snow to true zero.
-        >0.0 -> legacy behaviour where steep slopes retain some snow.
-    """
     if not 0.0 <= coverage <= 1.0 or softness <= 0.0:
         raise ValueError("coverage must be [0,1] and softness must be positive")
     if not 0.0 < slope_limit < 1.0:
         raise ValueError("slope_limit must be in (0, 1)")
     if not 0.0 <= slope_floor <= 1.0:
         raise ValueError("slope_floor must be in [0, 1]")
-
     threshold = 1.0 - coverage
     if coverage == 0.0:
         height_gate = np.zeros_like(height)
@@ -64,7 +62,6 @@ def snow_mask(height: np.ndarray, coverage: float = 0.70,
         height_gate = np.ones_like(height)
     else:
         height_gate = smoothstep(threshold - softness, threshold + softness, height)
-
     slope = surface_slope(height, texel_size=texel_size, periodic=periodic)
     slope_gate = 1.0 - smoothstep(slope_limit, slope_limit * 2.0 + 1e-9, slope)
     weight = slope_floor + (1.0 - slope_floor) * slope_gate
@@ -95,14 +92,16 @@ def moss_mask(height: np.ndarray, seed_noise: np.ndarray,
 
 def normal_map(height: np.ndarray, strength: float = 5.0,
                texel_size: float | None = None,
-               periodic: bool = False) -> np.ndarray:
+               periodic: bool = False,
+               green_flip: bool = False) -> np.ndarray:
+    """Tangent-space normal map. green_flip=True flips Y for DirectX."""
     if strength <= 0:
         raise ValueError("strength must be positive")
     if height.ndim != 2:
         raise ValueError("height must be 2D")
     dy, dx = _gradients(height, texel_size, periodic)
     nx = -dx * strength
-    ny = -dy * strength
+    ny = (-dy if not green_flip else dy) * strength
     nz = np.ones_like(height)
     length = np.sqrt(nx * nx + ny * ny + nz * nz)
     vectors = np.stack((nx / length, ny / length, nz / length), axis=-1)
@@ -115,11 +114,6 @@ def blend(base: np.ndarray, layer: np.ndarray, mask: np.ndarray) -> np.ndarray:
 
 
 def calibrate_threshold(field: np.ndarray, target_coverage: float) -> float:
-    """Find the threshold so that `smoothstep`-less binary mask covers target.
-
-    Used by metrics/calibration to report the *effective* coverage a
-    threshold produces. Returns a value in [0, 1].
-    """
     if not 0.0 <= target_coverage <= 1.0:
         raise ValueError("target_coverage must be in [0,1]")
     if target_coverage == 0.0:

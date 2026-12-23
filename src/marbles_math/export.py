@@ -1,4 +1,5 @@
 from __future__ import annotations
+import hashlib
 import json
 import struct
 import zlib
@@ -39,33 +40,64 @@ def _png_chunk(tag: bytes, data: bytes) -> bytes:
 
 
 def write_png(path: Path, image: np.ndarray) -> None:
-    """Write a PNG using only stdlib zlib. Supports 2D (gray) and 3D (RGB)."""
     if image.ndim == 2:
-        data = _to_u8(image)
-        h, w = data.shape
-        color_type = 0
-        channels = 1
+        data = _to_u8(image); h, w = data.shape
+        color_type, channels = 0, 1
     elif image.ndim == 3 and image.shape[2] == 3:
-        data = _to_u8(image)
-        h, w, _ = data.shape
-        color_type = 2
-        channels = 3
+        data = _to_u8(image); h, w, _ = data.shape
+        color_type, channels = 2, 3
     else:
         raise ValueError("PNG expects (H,W) or (H,W,3)")
-
     raw = bytearray()
-    row_bytes = w * channels
     for y in range(h):
-        raw.append(0)  # filter type 0 (None)
+        raw.append(0)
         raw.extend(data[y].tobytes())
-
     ihdr = struct.pack(">IIBBBBB", w, h, 8, color_type, 0, 0, 0)
-    png = bytearray()
-    png.extend(b"\x89PNG\r\n\x1a\n")
+    png = bytearray(b"\x89PNG\r\n\x1a\n")
     png.extend(_png_chunk(b"IHDR", ihdr))
     png.extend(_png_chunk(b"IDAT", zlib.compress(bytes(raw), level=6)))
     png.extend(_png_chunk(b"IEND", b""))
     Path(path).write_bytes(bytes(png))
+
+
+def read_png(path: Path) -> np.ndarray:
+    """Independent PNG reader (validates our own writer + glTF references)."""
+    raw = Path(path).read_bytes()
+    if raw[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG")
+    pos = 8
+    w = h = color_type = None
+    idat = bytearray()
+    while pos < len(raw):
+        length = struct.unpack(">I", raw[pos:pos + 4])[0]
+        tag = raw[pos + 4:pos + 8]
+        data = raw[pos + 8:pos + 8 + length]
+        pos += 12 + length
+        if tag == b"IHDR":
+            w, h, bit, color_type, comp, filt, inter = struct.unpack(">IIBBBBB", data)
+            if bit != 8 or comp != 0 or filt != 0 or inter != 0:
+                raise ValueError("unsupported PNG encoding")
+        elif tag == b"IDAT":
+            idat.extend(data)
+        elif tag == b"IEND":
+            break
+    if w is None:
+        raise ValueError("missing IHDR")
+    channels = {0: 1, 2: 3}[color_type]
+    inflated = zlib.decompress(bytes(idat))
+    stride = w * channels
+    rows = []
+    idx = 0
+    for _ in range(h):
+        if inflated[idx] != 0:
+            raise ValueError("only filter 0 is supported")
+        idx += 1
+        rows.append(inflated[idx:idx + stride])
+        idx += stride
+    data = np.frombuffer(b"".join(rows), dtype=np.uint8)
+    if channels == 1:
+        return _from_u8(data.reshape((h, w)))
+    return _from_u8(data.reshape((h, w, 3)))
 
 
 def _read_header(f) -> tuple[bytes, int, int, int]:
@@ -101,56 +133,93 @@ def read_ppm(path: Path) -> np.ndarray:
     return _from_u8(data.reshape((h, w, 3)))
 
 
+def pack_orm(maps: MaterialMaps) -> np.ndarray:
+    """glTF metallicRoughness texture: R=occlusion, G=roughness, B=metallic."""
+    r = maps.ambient_occlusion if maps.ambient_occlusion is not None else np.ones_like(maps.roughness)
+    g = maps.roughness
+    b = maps.metallic if maps.metallic is not None else np.zeros_like(maps.roughness)
+    return np.stack((r, g, b), axis=-1)
+
+
 def export_maps(maps: MaterialMaps, output_dir: str | Path,
-                fmt: str = "ppm") -> list[Path]:
-    """Export all maps. fmt in {'ppm', 'png'}."""
+                fmt: str = "png") -> list[Path]:
+    """Export all maps. fmt in {'png', 'ppm'}. PNG is the canonical format."""
     if fmt not in ("ppm", "png"):
         raise ValueError("fmt must be 'ppm' or 'png'")
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
-
     ext_img, ext_gray = ("png", "png") if fmt == "png" else ("ppm", "pgm")
-    writers = (write_png, write_png) if fmt == "png" else (write_ppm, write_pgm)
+    w_img, w_gray = (write_png, write_png) if fmt == "png" else (write_ppm, write_pgm)
 
-    outputs = []
     entries = [
-        (f"albedo.{ext_img}", maps.albedo, writers[0]),
-        (f"normal.{ext_img}", maps.normal, writers[0]),
-        (f"roughness.{ext_gray}", maps.roughness, writers[1]),
-        (f"height.{ext_gray}", maps.height, writers[1]),
-        (f"snow-mask.{ext_gray}", maps.snow, writers[1]),
-        (f"moss-mask.{ext_gray}", maps.moss, writers[1]),
+        (f"albedo.{ext_img}", maps.albedo, w_img),
+        (f"normal.{ext_img}", maps.normal, w_img),
+        (f"roughness.{ext_gray}", maps.roughness, w_gray),
+        (f"height.{ext_gray}", maps.height, w_gray),
+        (f"snow-mask.{ext_gray}", maps.snow, w_gray),
+        (f"moss-mask.{ext_gray}", maps.moss, w_gray),
     ]
     if maps.metallic is not None:
-        entries.append((f"metallic.{ext_gray}", maps.metallic, writers[1]))
+        entries.append((f"metallic.{ext_gray}", maps.metallic, w_gray))
     if maps.ambient_occlusion is not None:
-        entries.append((f"ambient-occlusion.{ext_gray}",
-                        maps.ambient_occlusion, writers[1]))
-
+        entries.append((f"ambient-occlusion.{ext_gray}", maps.ambient_occlusion, w_gray))
+        entries.append((f"orm.{ext_img}", pack_orm(maps), w_img))
+    out_paths = []
     for name, image, writer in entries:
-        path = out / name
-        writer(path, image)
-        outputs.append(path)
-    return outputs
+        p = out / name
+        writer(p, image)
+        out_paths.append(p)
+    return out_paths
+
+
+def _uri_for(fmt: str, base: str) -> str:
+    return f"{base}.png" if fmt == "png" else f"{base}.{'ppm' if base in ('albedo', 'normal', 'orm') else 'pgm'}"
 
 
 def export_gltf_material(maps: MaterialMaps, output_dir: str | Path,
-                         material_name: str = "ProceduralMaterial") -> Path:
-    """Write a glTF 2.0 fragment describing this material (no geometry)."""
+                         material_name: str = "ProceduralMaterial",
+                         fmt: str = "png") -> Path:
+    """Write a schema-valid glTF 2.0 material fragment.
+
+    Requires the exported files to exist in output_dir (call export_maps first
+    with the same fmt). Raises if referenced files are missing.
+    """
+    if fmt not in ("ppm", "png"):
+        raise ValueError("fmt must be 'ppm' or 'png'")
     out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
+    uri_albedo = _uri_for(fmt, "albedo")
+    uri_normal = _uri_for(fmt, "normal")
+    uri_orm = _uri_for(fmt, "orm")
+    for u in (uri_albedo, uri_normal, uri_orm):
+        if not (out / u).exists():
+            raise FileNotFoundError(f"glTF references missing file {u}; "
+                                    f"call export_maps(..., fmt={fmt!r}) first")
+
     gltf = {
-        "asset": {"version": "2.0", "generator": "marbles-math 0.3.0"},
+        "asset": {"version": "2.0", "generator": "marbles-math 0.4.0"},
+        "images": [
+            {"uri": uri_albedo},
+            {"uri": uri_normal},
+            {"uri": uri_orm},
+        ],
+        "samplers": [
+            {"magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497}
+        ],
+        "textures": [
+            {"source": 0, "sampler": 0},
+            {"source": 1, "sampler": 0},
+            {"source": 2, "sampler": 0},
+        ],
         "materials": [{
             "name": material_name,
             "pbrMetallicRoughness": {
-                "baseColorTexture": {"uri": "albedo.png"},
-                "metallicRoughnessTexture": {"uri": "metallic.png"},
+                "baseColorTexture": {"index": 0},
+                "metallicRoughnessTexture": {"index": 2},
                 "roughnessFactor": 1.0,
                 "metallicFactor": 1.0,
             },
-            "normalTexture": {"uri": "normal.png", "scale": 1.0},
-            "occlusionTexture": {"uri": "ambient-occlusion.png", "strength": 1.0},
+            "normalTexture": {"index": 1, "scale": 1.0},
+            "occlusionTexture": {"index": 2, "strength": 1.0},
         }],
     }
     p = out / "material.gltf"
@@ -159,27 +228,44 @@ def export_gltf_material(maps: MaterialMaps, output_dir: str | Path,
 
 
 def export_unreal_sidecar(maps: MaterialMaps, output_dir: str | Path,
-                          material_name: str = "M_Procedural") -> Path:
-    """Write a JSON sidecar Unreal can import for material-instance defaults."""
+                          material_name: str = "M_Procedural",
+                          fmt: str = "png") -> Path:
+    """Unreal sidecar: JSON descriptor with SHA-256 of each referenced file.
+
+    Scope note: this is a *descriptor* for an Unreal import script to consume.
+    It is not an .uasset and does not perform import. Only PNG is supported
+    for Unreal; pass fmt='png'.
+    """
+    if fmt != "png":
+        raise ValueError("Unreal sidecar requires fmt='png'")
     out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
+    files = {
+        "BaseColor": "albedo.png",
+        "Normal": "normal.png",
+        "ORM": "orm.png",
+        "Roughness": "roughness.png",
+        "Metallic": "metallic.png",
+        "AmbientOcclusion": "ambient-occlusion.png",
+        "Height": "height.png",
+    }
+    missing = [v for v in files.values() if not (out / v).exists()]
+    if missing:
+        raise FileNotFoundError(f"Unreal sidecar references missing files: {missing}")
+    hashes = {k: hashlib.sha256((out / v).read_bytes()).hexdigest()
+              for k, v in files.items()}
     sidecar = {
         "material": material_name,
         "engine": "UnrealEngine",
-        "textures": {
-            "BaseColor": "albedo.png",
-            "Normal": "normal.png",
-            "Roughness": "roughness.png",
-            "Metallic": "metallic.png",
-            "AmbientOcclusion": "ambient-occlusion.png",
-            "Height": "height.png",
-        },
+        "scope": "descriptor-only; no .uasset; import handled by caller",
+        "format": "png",
+        "textures": files,
+        "sha256": hashes,
         "parameters": {
             "NormalStrength": 1.0,
             "RoughnessScale": 1.0,
             "MetallicScale": 1.0,
             "AOScale": 1.0,
-            "GreenChannelFlip": False,
+            "GreenChannelFlip": False
         },
     }
     p = out / f"{material_name}.json"
