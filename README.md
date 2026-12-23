@@ -59,3 +59,14 @@ Material validity is a hard PASS/FAIL gate. Distribution and mean/stddev
 statistics are descriptive and are not collapsed into an unexplained quality
 score. Periodicity compares opposing boundary values and edge derivatives;
 a generator is not made periodic by the validator.
+
+
+M15 currently exercises the built-in Stone, Wood, Metal, Ceramic, Leather,
+Fabric, Snow, and Moss families. Use `--tileable` to request periodic output;
+the validator measures the opposing edge values and second-order one-sided
+derivatives rather than comparing image averages. The eight reference scenes
+share the same renderer defaults, camera, and lighting.
+
+The CI matrix installs the editable package and runs the complete unittest and
+CLI integration suite on Python 3.10, 3.11, and 3.12. An external Khronos glTF
+validator and DCC-engine import tests remain separate acceptance gates.
