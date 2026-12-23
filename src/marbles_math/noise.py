@@ -91,6 +91,29 @@ def worley_noise(size: int, cells: int, seed: int,
             best1 = np.where(closer, d, best1)
     f1 = np.clip(best1 / 1.41421356237, 0.0, 1.0)
     f2m1 = np.clip((best2 - best1), 0.0, 1.0)
+    if tileable:
+        # Worley nearest-feature switches create derivative cusps where
+        # Voronoi boundaries cross the tile seam. Smooth on the unique
+        # periodic domain, then restore the duplicated terminal edges.
+        def periodic_blur(field: np.ndarray, iterations: int = 2) -> np.ndarray:
+            core = field[:-1, :-1].copy()
+            for _ in range(iterations):
+                for axis in (0, 1):
+                    core = (
+                        np.roll(core, 2, axis=axis)
+                        + 4.0 * np.roll(core, 1, axis=axis)
+                        + 6.0 * core
+                        + 4.0 * np.roll(core, -1, axis=axis)
+                        + np.roll(core, -2, axis=axis)
+                    ) / 16.0
+            result = np.empty_like(field)
+            result[:-1, :-1] = core
+            result[-1, :-1] = core[0, :]
+            result[:-1, -1] = core[:, 0]
+            result[-1, -1] = core[0, 0]
+            return result
+        f1 = periodic_blur(f1)
+        f2m1 = periodic_blur(f2m1)
     return f1, f2m1
 
 
