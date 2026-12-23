@@ -80,3 +80,7 @@ texel resolution so high-frequency layers do not alias into false seam failures.
 
 The seam report uses six-point one-sided finite-difference estimates on each
 spatial axis; inputs smaller than 6x6 are explicitly UNSUPPORTED for this gate.
+
+CI also generates an evidence bundle containing all eight reference scene PNG
+pairs, per-family validation reports, a graph batch, a glTF fixture with local
+validation, and a SHA-256 manifest; the bundle is uploaded as a workflow artifact.
