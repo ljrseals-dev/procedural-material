@@ -55,6 +55,10 @@ class CliTests(unittest.TestCase):
             self.assertTrue((Path(d) / "M_stone-sphere.png").exists())
             self.assertTrue((Path(d) / "M_stone-plane.png").exists())
             self.assertTrue((Path(d) / "gltf-validation.json").exists())
+            report = json.loads((Path(d) / "material-validation.json").read_text())
+            self.assertEqual(report["export_validation"]["status"], "PASS")
+            self.assertEqual(report["renderer_configuration"]["status"], "PASS")
+            self.assertIn("sphere", report["preview_files"])
 
     def test_validate_graph_without_recipe_rejected(self):
         r = self._run("--validate-graph")

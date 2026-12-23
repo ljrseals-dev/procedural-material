@@ -20,20 +20,28 @@ def main() -> None:
     manifest: dict[str, str] = {}
     for family in sorted(FAMILIES):
         maps = generate_family(family, size=128, seed=42, tileable=True)
-        report = validate_material(maps, periodic=True, seed=42, family=family)
-        if report["status"] != "PASS":
-            raise SystemExit(f"{family} validation failed: {report['hard_failures']}")
         folder = root / "reference-scenes" / family
         folder.mkdir(parents=True, exist_ok=True)
-        export_maps(maps, folder, fmt="png")
+        paths = export_maps(maps, folder, fmt="png")
         render_report = render_previews(maps, folder, material_name=family, size=256)
-        (folder / "material-validation.json").write_text(json.dumps(report, indent=2, sort_keys=True))
+        gltf_report = {"status": "NOT RUN"}
         if family == "stone":
             gltf = export_gltf_material(maps, folder, material_name="M_Stone", fmt="png")
             gltf_report = validate_gltf(gltf)
             (folder / "gltf-validation.json").write_text(json.dumps(gltf_report, indent=2, sort_keys=True))
             if gltf_report["status"] != "PASS":
                 raise SystemExit(f"stone glTF validation failed: {gltf_report['errors']}")
+        report = validate_material(
+            maps, periodic=True, seed=42, family=family,
+            export_validation={"status": "PASS" if all(p.is_file() for p in paths) else "FAIL",
+                               "format": "png", "files": [p.name for p in paths],
+                               "gltf": gltf_report},
+            renderer_configuration=render_report,
+            preview_files=render_report["previews"],
+        )
+        if report["status"] != "PASS":
+            raise SystemExit(f"{family} validation failed: {report['hard_failures']}")
+        (folder / "material-validation.json").write_text(json.dumps(report, indent=2, sort_keys=True))
         (folder / "render-index.json").write_text(json.dumps(render_report, indent=2, sort_keys=True))
 
     graph = MaterialGraph(

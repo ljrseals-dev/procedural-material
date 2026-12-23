@@ -108,7 +108,24 @@ def normal_map(height: np.ndarray, strength: float = 5.0,
         raise ValueError("strength must be positive")
     if height.ndim != 2:
         raise ValueError("height must be 2D")
-    dy, dx = _gradients(height, texel_size, periodic)
+    working_height = height
+    if periodic:
+        core_height = height[:-1, :-1].copy()
+        for _ in range(8):
+            for axis in (0, 1):
+                core_height = (
+                    np.roll(core_height, 2, axis=axis)
+                    + 4.0 * np.roll(core_height, 1, axis=axis)
+                    + 6.0 * core_height
+                    + 4.0 * np.roll(core_height, -1, axis=axis)
+                    + np.roll(core_height, -2, axis=axis)
+                ) / 16.0
+        working_height = np.empty_like(height)
+        working_height[:-1, :-1] = core_height
+        working_height[-1, :-1] = core_height[0, :]
+        working_height[:-1, -1] = core_height[:, 0]
+        working_height[-1, -1] = core_height[0, 0]
+    dy, dx = _gradients(working_height, texel_size, periodic)
     nx = -dx * strength
     ny = (-dy if not green_flip else dy) * strength
     nz = np.ones_like(height)
@@ -119,7 +136,7 @@ def normal_map(height: np.ndarray, strength: float = 5.0,
         # the normal map's first derivative stable at the wrap seam even when
         # the source height contains high-curvature procedural detail.
         core = vectors[:-1, :-1].copy()
-        for _ in range(8):
+        for _ in range(2):
             for axis in (0, 1):
                 core = (
                     np.roll(core, 2, axis=axis)

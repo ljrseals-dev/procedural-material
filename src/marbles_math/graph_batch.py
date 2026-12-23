@@ -31,6 +31,10 @@ def generate_graph_batch(graph: MaterialGraph, count: int, batch_seed: int,
             folder.mkdir(parents=True, exist_ok=True)
             paths = export_maps(maps, folder, fmt=fmt)
             item["files"] = [str(x.relative_to(root)) for x in paths]
+            report["export_validation"] = {
+                "status": "PASS" if all((root / x).is_file() for x in item["files"]) else "FAIL",
+                "format": fmt, "files": item["files"],
+            }
             metadata = {"seed": seed, "graph": sample.to_dict(), "validation": report, "files": item["files"]}
             (folder / "sample-metadata.json").write_text(json.dumps(metadata, indent=2, sort_keys=True))
         results.append(item)

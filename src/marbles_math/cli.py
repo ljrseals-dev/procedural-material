@@ -101,13 +101,21 @@ def main() -> None:
                                    normal_strength=args.normal_strength)
 
     paths = export_maps(maps, out, fmt=args.format)
+    export_validation = {
+        "status": "PASS" if all(path.is_file() for path in paths) else "FAIL",
+        "format": args.format, "files": [str(path) for path in paths],
+        "gltf": {"status": "NOT RUN"},
+    }
     for path in paths:
-        print(path)
+        print(f"WROTE: {path}")
     if args.gltf:
-        print(export_gltf_material(maps, out, material_name=f"M_{name}", fmt="png"))
+        gltf_output = export_gltf_material(maps, out, material_name=f"M_{name}", fmt="png")
+        print(f"WROTE: {gltf_output}")
     if args.unreal:
         print(export_unreal_sidecar(maps, out, material_name=f"M_{name}", fmt="png"))
 
+    render_report = None
+    preview_files = []
     if args.report:
         target_snow = recipe_targets.get("snow_coverage", args.snow_coverage if name == "stone" else None)
         target_moss = recipe_targets.get("moss_density", args.moss_density if name == "stone" else None)
@@ -116,19 +124,10 @@ def main() -> None:
         calibration_path.write_text(json.dumps(calibration, indent=2))
         print(calibration_path)
 
-    if args.validate or args.report:
-        validation = validate_material(maps, periodic=bool(graph and graph.tileable),
-                                        seed=graph.seed if graph else args.seed,
-                                        family=name, graph_id=graph.output_node if graph else None,
-                                        params=graph.params if graph else {})
-        validation_path = out / "material-validation.json"
-        validation_path.write_text(json.dumps(validation, indent=2, sort_keys=True))
-        print(f"{validation['status']}: material validation -> {validation_path}")
-        if validation["status"] != "PASS":
-            raise SystemExit(2)
-
     if args.render:
         render_report = render_previews(maps, out, material_name=f"M_{name}")
+        preview_files = dict(render_report["previews"])
+        print(f"PASS: renderer -> {out / render_report['report']}")
         print(out / render_report["previews"]["sphere"])
         print(out / render_report["previews"]["plane"])
 
@@ -144,10 +143,27 @@ def main() -> None:
         if not gltf_path.is_file():
             raise SystemExit("--validate-gltf requires an existing material.gltf (use --gltf)")
         gltf_report = validate_gltf(gltf_path)
+        export_validation["gltf"] = gltf_report
         report_path = out / "gltf-validation.json"
         report_path.write_text(json.dumps(gltf_report, indent=2))
         print(f"{gltf_report['status']}: glTF structure validation -> {report_path} (independent validator: {gltf_report['independent_validator']})")
         if gltf_report["status"] != "PASS":
+            raise SystemExit(2)
+
+    if args.validate or args.report:
+        validation = validate_material(
+            maps, periodic=bool(graph and graph.tileable),
+            seed=graph.seed if graph else args.seed, family=name,
+            graph_id=graph.output_node if graph else None,
+            params=graph.params if graph else {},
+            export_validation=export_validation,
+            renderer_configuration=render_report or {"status": "NOT RUN"},
+            preview_files=preview_files,
+        )
+        validation_path = out / "material-validation.json"
+        validation_path.write_text(json.dumps(validation, indent=2, sort_keys=True))
+        print(f"{validation['status']}: material validation -> {validation_path}")
+        if validation["status"] != "PASS":
             raise SystemExit(2)
 
     if args.batch:

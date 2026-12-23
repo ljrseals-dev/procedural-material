@@ -64,7 +64,10 @@ def periodicity_report(array: np.ndarray, tolerance: float = 1e-6,
 def validate_material(maps: MaterialMaps, *, periodic: bool = False,
                       seed: int | None = None, family: str | None = None,
                       graph_id: str | None = None, recipe_id: str | None = None,
-                      params: dict | None = None) -> dict[str, Any]:
+                      params: dict | None = None,
+                      export_validation: dict | None = None,
+                      renderer_configuration: dict | None = None,
+                      preview_files: dict | list | None = None) -> dict[str, Any]:
     fields = maps.all_fields()
     map_reports = {}
     failures = []
@@ -119,6 +122,9 @@ def validate_material(maps: MaterialMaps, *, periodic: bool = False,
             "length_max": float(normal_len.max()) if normal_len.size else None,
         },
         "scalar_ranges": scalar_ranges,
+        "export_validation": export_validation or {"status": "NOT RUN"},
+        "renderer_configuration": renderer_configuration or {"status": "NOT RUN"},
+        "preview_files": preview_files or [],
         "hard_failures": failures,
         "quality_metrics": {
             "albedo_mean": [float(x) for x in maps.albedo.reshape(-1, 3).mean(axis=0)],
