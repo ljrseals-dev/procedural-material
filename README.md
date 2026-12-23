@@ -136,3 +136,7 @@ roughness, height, and AO derivative discontinuity.
 Tileable ambient-occlusion maps are smoothed on the unique wrapped domain
 after neighborhood evaluation to remove derivative kinks introduced by the
 local occlusion maximum operation.
+
+The periodic regression suite now uses the same fixed seed as the CI evidence
+bundle, so reference-scene generation and the test gate exercise identical
+material samples.
