@@ -143,3 +143,18 @@ material samples.
 
 The CI evidence artifact is generated once on Python 3.11 to avoid duplicating
 identical reference renders across the three-version compatibility matrix.
+
+
+## MARBLEBOUND — 2D game simulation
+
+A browser-playable top-down adventure that uses the eight MARBLES-MATH material families as live world surfaces. See [the game README](game/marblebound/README.md) for setup and controls.
+
+Build its deterministic, seamless material assets from the actual Python generators:
+
+```bash
+python -m pip install -e .
+python tools/build_marblebound_assets.py --size 256 --seed 410
+python -m http.server 8000
+```
+
+Open `http://localhost:8000/game/marblebound/`. The game can also run with deterministic fallback surfaces when generated maps have not yet been built.
