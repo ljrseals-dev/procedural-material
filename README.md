@@ -107,3 +107,7 @@ reference material-generation contract, not a post-export image edit.
 Every material report records export status, renderer configuration, preview
 references, and map hashes. Graph-batch sample metadata includes the same
 validation and export state.
+
+Graph nodes that support periodic processing inherit the graph's tileable flag
+unless the recipe explicitly overrides the node parameter. This keeps graph
+batch normal, AO, snow, and moss operations aligned with source-map semantics.
