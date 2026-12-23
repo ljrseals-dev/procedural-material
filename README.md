@@ -116,3 +116,7 @@ Derivative acceptance records both absolute and relative seam-derivative
 differences. A sample passes when either the absolute or relative configured
 tolerance is satisfied, preventing high-slope normal channels from being
 misclassified solely by their scale.
+
+Normal-map seam derivatives are compared as changes in normalized vector
+magnitude, rather than treating RGB channel sign changes as independent scalar
+discontinuities.
