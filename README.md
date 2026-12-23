@@ -77,3 +77,6 @@ be traced to the specific generated map.
 
 The periodic-noise implementation limits octave frequencies to the available
 texel resolution so high-frequency layers do not alias into false seam failures.
+
+The seam report uses six-point one-sided finite-difference estimates on each
+spatial axis; inputs smaller than 6x6 are explicitly UNSUPPORTED for this gate.
