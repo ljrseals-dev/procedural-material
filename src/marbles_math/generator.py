@@ -37,22 +37,47 @@ def ambient_occlusion_from_height(height: np.ndarray, radius: int = 4,
     if strength <= 0:
         raise ValueError("strength must be positive")
     h, w = height.shape
+    if periodic:
+        core = height[:-1, :-1]
+        acc = np.zeros_like(core)
+        count = 0
+        for dy in range(-radius, radius + 1):
+            for dx in range(-radius, radius + 1):
+                if dy == 0 and dx == 0:
+                    continue
+                shifted = np.roll(np.roll(core, dy, axis=0), dx, axis=1)
+                acc += np.clip(shifted - core, 0.0, 1.0)
+                count += 1
+        core_ao = np.clip(1.0 - strength * (acc / count), 0.0, 1.0)
+        # The neighborhood maximum creates small derivative kinks. Smooth
+        # AO on the unique wrapped domain before restoring duplicate edges.
+        for _ in range(4):
+            for axis in (0, 1):
+                core_ao = (
+                    np.roll(core_ao, 2, axis=axis)
+                    + 4.0 * np.roll(core_ao, 1, axis=axis)
+                    + 6.0 * core_ao
+                    + 4.0 * np.roll(core_ao, -1, axis=axis)
+                    + np.roll(core_ao, -2, axis=axis)
+                ) / 16.0
+        ao = np.empty_like(height)
+        ao[:-1, :-1] = core_ao
+        ao[-1, :-1] = core_ao[0, :]
+        ao[:-1, -1] = core_ao[:, 0]
+        ao[-1, -1] = core_ao[0, 0]
+        return ao
     acc = np.zeros_like(height)
     count = 0
     for dy in range(-radius, radius + 1):
         for dx in range(-radius, radius + 1):
             if dy == 0 and dx == 0:
                 continue
-            if periodic:
-                shifted = np.roll(np.roll(height, dy, axis=0), dx, axis=1)
-            else:
-                ys = np.clip(np.arange(h) + dy, 0, h - 1)
-                xs = np.clip(np.arange(w) + dx, 0, w - 1)
-                shifted = height[np.ix_(ys, xs)]
+            ys = np.clip(np.arange(h) + dy, 0, h - 1)
+            xs = np.clip(np.arange(w) + dx, 0, w - 1)
+            shifted = height[np.ix_(ys, xs)]
             acc += np.clip(shifted - height, 0.0, 1.0)
             count += 1
-    occ = acc / count
-    return np.clip(1.0 - strength * occ, 0.0, 1.0)
+    return np.clip(1.0 - strength * (acc / count), 0.0, 1.0)
 
 
 def generate_material(size: int = 256, seed: int = 42,

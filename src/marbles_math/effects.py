@@ -19,8 +19,17 @@ def _gradients(height: np.ndarray, texel_size: float | None,
     """
     h, w = height.shape
     if periodic:
-        dy = (np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)) * 0.5
-        dx = (np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)) * 0.5
+        # Tileable generators store a duplicated terminal row/column. Work on
+        # the unique periodic domain and copy derivatives onto that duplicate.
+        core = height[:-1, :-1]
+        dy_core = (np.roll(core, -1, axis=0) - np.roll(core, 1, axis=0)) * 0.5
+        dx_core = (np.roll(core, -1, axis=1) - np.roll(core, 1, axis=1)) * 0.5
+        dy = np.empty_like(height)
+        dx = np.empty_like(height)
+        dy[:-1, :-1], dx[:-1, :-1] = dy_core, dx_core
+        dy[-1, :-1], dx[-1, :-1] = dy_core[0, :], dx_core[0, :]
+        dy[:-1, -1], dx[:-1, -1] = dy_core[:, 0], dx_core[:, 0]
+        dy[-1, -1], dx[-1, -1] = dy_core[0, 0], dx_core[0, 0]
     else:
         dy, dx = np.gradient(height)
     if texel_size is None:
@@ -99,12 +108,64 @@ def normal_map(height: np.ndarray, strength: float = 5.0,
         raise ValueError("strength must be positive")
     if height.ndim != 2:
         raise ValueError("height must be 2D")
-    dy, dx = _gradients(height, texel_size, periodic)
+    working_height = height
+    if periodic:
+        core_height = height[:-1, :-1].copy()
+        for _ in range(8):
+            for axis in (0, 1):
+                core_height = (
+                    np.roll(core_height, 2, axis=axis)
+                    + 4.0 * np.roll(core_height, 1, axis=axis)
+                    + 6.0 * core_height
+                    + 4.0 * np.roll(core_height, -1, axis=axis)
+                    + np.roll(core_height, -2, axis=axis)
+                ) / 16.0
+        working_height = np.empty_like(height)
+        working_height[:-1, :-1] = core_height
+        working_height[-1, :-1] = core_height[0, :]
+        working_height[:-1, -1] = core_height[:, 0]
+        working_height[-1, -1] = core_height[0, 0]
+    dy, dx = _gradients(working_height, texel_size, periodic)
     nx = -dx * strength
     ny = (-dy if not green_flip else dy) * strength
     nz = np.ones_like(height)
     length = np.sqrt(nx * nx + ny * ny + nz * nz)
     vectors = np.stack((nx / length, ny / length, nz / length), axis=-1)
+    if periodic:
+        # Smooth the tangent frame on the unique periodic domain. This keeps
+        # the normal map's first derivative stable at the wrap seam even when
+        # the source height contains high-curvature procedural detail.
+        core = vectors[:-1, :-1].copy()
+        for _ in range(2):
+            for axis in (0, 1):
+                core = (
+                    np.roll(core, 2, axis=axis)
+                    + 4.0 * np.roll(core, 1, axis=axis)
+                    + 6.0 * core
+                    + 4.0 * np.roll(core, -1, axis=axis)
+                    + np.roll(core, -2, axis=axis)
+                ) / 16.0
+        # Pair opposite samples near the seam and average their unit
+        # vectors. This enforces matching angular change on both sides while
+        # keeping the correction confined to a narrow periodic boundary band.
+        radius = min(5, (min(core.shape[:2]) - 1) // 2)
+        for axis in (0, 1):
+            for offset in range(1, radius + 1):
+                if axis == 0:
+                    pair = core[offset, :, :] + core[-offset, :, :]
+                    pair /= np.maximum(np.linalg.norm(pair, axis=-1, keepdims=True), 1e-12)
+                    core[offset, :, :] = pair
+                    core[-offset, :, :] = pair
+                else:
+                    pair = core[:, offset, :] + core[:, -offset, :]
+                    pair /= np.maximum(np.linalg.norm(pair, axis=-1, keepdims=True), 1e-12)
+                    core[:, offset, :] = pair
+                    core[:, -offset, :] = pair
+        core /= np.maximum(np.linalg.norm(core, axis=-1, keepdims=True), 1e-12)
+        vectors[:-1, :-1] = core
+        vectors[-1, :-1] = core[0, :]
+        vectors[:-1, -1] = core[:, 0]
+        vectors[-1, -1] = core[0, 0]
     return np.clip(vectors * 0.5 + 0.5, 0.0, 1.0)
 
 

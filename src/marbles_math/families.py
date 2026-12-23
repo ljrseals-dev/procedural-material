@@ -67,7 +67,7 @@ def generate_wood(size=256, seed=42, tileable=False, texel_size=None,
         raise ValueError("plank_count must be >= 1")
     grain = fractal_noise(size, seed, octaves=4, base_cells=2, tileable=tileable)
     fiber = fractal_noise(size, seed + 1, octaves=5, base_cells=12, tileable=tileable)
-    yy = np.linspace(0.0, float(plank_count) * 2.0 * np.pi, size, endpoint=False)
+    yy = np.linspace(0.0, float(plank_count) * 2.0 * np.pi, size, endpoint=tileable)
     rings = 0.5 + 0.5 * np.sin(yy[:, None] + 4.0 * grain)
     height = np.clip(0.6 * rings + 0.3 * fiber + 0.1 * grain, 0.0, 1.0)
     albedo = _color_ramp(height, [
@@ -148,13 +148,14 @@ def generate_fabric(size=256, seed=42, tileable=True, texel_size=None,
     if weave_cells < 2:
         raise ValueError("weave_cells must be >= 2")
     yy, xx = np.meshgrid(
-        np.linspace(0.0, np.pi * 2.0 * weave_cells, size, endpoint=False),
-        np.linspace(0.0, np.pi * 2.0 * weave_cells, size, endpoint=False),
+        np.linspace(0.0, np.pi * 2.0 * weave_cells, size, endpoint=tileable),
+        np.linspace(0.0, np.pi * 2.0 * weave_cells, size, endpoint=tileable),
         indexing="ij",
     )
     warp = 0.5 + 0.5 * np.sin(xx)
     weft = 0.5 + 0.5 * np.sin(yy)
-    weave = np.where((np.floor(xx / np.pi) + np.floor(yy / np.pi)) % 2 == 0, warp, weft)
+    checker = 0.5 + 0.5 * np.cos(xx) * np.cos(yy)
+    weave = checker * warp + (1.0 - checker) * weft
     fiber = fractal_noise(size, seed, octaves=3, base_cells=weave_cells, tileable=tileable)
     height = np.clip(0.75 * weave + 0.25 * fiber, 0.0, 1.0)
     color = np.array(base_color, dtype=np.float64)
