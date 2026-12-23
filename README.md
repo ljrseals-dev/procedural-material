@@ -99,3 +99,7 @@ their procedural cellular character.
 
 Periodic normal maps are smoothed and renormalized on the unique periodic
 domain after height-gradient evaluation to maintain stable seam derivatives.
+
+The periodic normal-map filter uses eight binomial passes on the wrapped
+unique-domain vector field before final renormalization; this is part of the
+reference material-generation contract, not a post-export image edit.
