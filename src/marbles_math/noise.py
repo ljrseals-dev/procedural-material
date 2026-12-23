@@ -3,62 +3,31 @@ import numpy as np
 
 
 def _fade(t: np.ndarray) -> np.ndarray:
-    """Quintic fade curve. Maps [0,1] -> [0,1], C2 continuous at endpoints."""
     return t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
 
 
 def value_noise(size: int, cells: int, rng: np.random.Generator,
                 tileable: bool = False) -> np.ndarray:
-    """Deterministic 2D value noise on a `cells x cells` lattice.
-
-    Parameters
-    ----------
-    size : int >= 2
-    cells : int >= 1
-    rng : np.random.Generator
-    tileable : bool
-        If True, the lattice is periodic and the output wraps in x and y.
-        If False (default), lattice is (cells+1)x(cells+1) and the domain
-        is open at the top edge (endpoint sampled exactly).
-
-    Returns
-    -------
-    (size, size) float64 in [0, 1].
-    """
     if size < 2 or cells < 1:
         raise ValueError("size must be >= 2 and cells must be >= 1")
-
     coords = np.linspace(0.0, float(cells), size, endpoint=True)
     gx, gy = np.meshgrid(coords, coords, indexing="xy")
-
     if tileable:
-        # Periodic lattice: store `cells` rows/cols, index modulo cells.
         lattice = rng.random((cells, cells), dtype=np.float64)
-        # Domain [0, cells) with periodic wrap; shift by one period so the
-        # final sample lands at cells-eps instead of duplicating cell 0.
-        gx = np.mod(gx, float(cells))
-        gy = np.mod(gy, float(cells))
+        gx = np.mod(gx, float(cells)); gy = np.mod(gy, float(cells))
         ix = np.floor(gx).astype(np.int64) % cells
         iy = np.floor(gy).astype(np.int64) % cells
-        ix1 = (ix + 1) % cells
-        iy1 = (iy + 1) % cells
-        fx = _fade(gx - np.floor(gx))
-        fy = _fade(gy - np.floor(gy))
-        a = lattice[iy, ix]
-        b = lattice[iy, ix1]
-        c = lattice[iy1, ix]
-        d = lattice[iy1, ix1]
+        ix1 = (ix + 1) % cells; iy1 = (iy + 1) % cells
+        fx = _fade(gx - np.floor(gx)); fy = _fade(gy - np.floor(gy))
+        a = lattice[iy, ix]; b = lattice[iy, ix1]
+        c = lattice[iy1, ix]; d = lattice[iy1, ix1]
     else:
         lattice = rng.random((cells + 1, cells + 1), dtype=np.float64)
         ix = np.minimum(gx.astype(np.int64), cells - 1)
         iy = np.minimum(gy.astype(np.int64), cells - 1)
-        fx = _fade(gx - ix)
-        fy = _fade(gy - iy)
-        a = lattice[iy, ix]
-        b = lattice[iy, ix + 1]
-        c = lattice[iy + 1, ix]
-        d = lattice[iy + 1, ix + 1]
-
+        fx = _fade(gx - ix); fy = _fade(gy - iy)
+        a = lattice[iy, ix]; b = lattice[iy, ix + 1]
+        c = lattice[iy + 1, ix]; d = lattice[iy + 1, ix + 1]
     top = a * (1.0 - fx) + b * fx
     bottom = c * (1.0 - fx) + d * fx
     return bottom * (1.0 - fy) + top * fy
@@ -67,26 +36,59 @@ def value_noise(size: int, cells: int, rng: np.random.Generator,
 def fractal_noise(size: int, seed: int, octaves: int = 5,
                   persistence: float = 0.52, base_cells: int = 3,
                   tileable: bool = False) -> np.ndarray:
-    """Normalized fractal value noise (fBm) in [0, 1].
-
-    Each octave doubles the lattice frequency. `persistence` in (0, 1) controls
-    amplitude decay. Output is min-max normalized per call; if the underlying
-    field is constant the function returns zeros.
-    """
     if octaves < 1 or not 0.0 < persistence < 1.0:
         raise ValueError("octaves must be positive and persistence in (0, 1)")
     if base_cells < 1:
         raise ValueError("base_cells must be >= 1")
-
     rng = np.random.default_rng(seed)
     total = np.zeros((size, size), dtype=np.float64)
     amplitude, amplitude_sum = 1.0, 0.0
     for octave in range(octaves):
-        layer = value_noise(size, base_cells * (2 ** octave), rng,
-                            tileable=tileable)
+        layer = value_noise(size, base_cells * (2 ** octave), rng, tileable=tileable)
         total += layer * amplitude
         amplitude_sum += amplitude
         amplitude *= persistence
     result = total / amplitude_sum
     lo, hi = float(result.min()), float(result.max())
     return (result - lo) / (hi - lo) if hi > lo else np.zeros_like(result)
+
+
+def worley_noise(size: int, cells: int, seed: int,
+                 tileable: bool = True) -> tuple[np.ndarray, np.ndarray]:
+    """Cellular (Worley) noise. Returns (F1, F2-F1).
+
+    F1 is the distance to the nearest feature point (normalized to [0,1]).
+    F2-F1 is the ridge distance; small values mark cell borders.
+    """
+    if size < 2 or cells < 1:
+        raise ValueError("size must be >= 2 and cells must be >= 1")
+    rng = np.random.default_rng(seed)
+    pts_y = rng.random((cells, cells), dtype=np.float64)
+    pts_x = rng.random((cells, cells), dtype=np.float64)
+
+    coords = np.linspace(0.0, float(cells), size, endpoint=False)
+    gx, gy = np.meshgrid(coords, coords, indexing="xy")
+    cx = np.floor(gx).astype(np.int64)
+    cy = np.floor(gy).astype(np.int64)
+    fx = gx - cx; fy = gy - cy
+
+    best1 = np.full((size, size), np.inf)
+    best2 = np.full((size, size), np.inf)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            nx = cx + dx; ny = cy + dy
+            if tileable:
+                px = pts_x[ny % cells, nx % cells]
+                py = pts_y[ny % cells, nx % cells]
+            else:
+                px = pts_x[np.clip(ny, 0, cells - 1), np.clip(nx, 0, cells - 1)]
+                py = pts_y[np.clip(ny, 0, cells - 1), np.clip(nx, 0, cells - 1)]
+            ox = dx + px - fx
+            oy = dy + py - fy
+            d = np.sqrt(ox * ox + oy * oy)
+            closer = d < best1
+            best2 = np.where(closer, best1, np.minimum(best2, d))
+            best1 = np.where(closer, d, best1)
+    f1 = np.clip(best1 / 1.41421356237, 0.0, 1.0)
+    f2m1 = np.clip((best2 - best1), 0.0, 1.0)
+    return f1, f2m1
