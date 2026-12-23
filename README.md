@@ -132,3 +132,7 @@ across the seam without flattening the entire edge.
 The Fabric family's binary step checker was replaced by a smooth periodic
 cosine blend, preserving the warp/weft pattern while removing the tile-edge
 roughness, height, and AO derivative discontinuity.
+
+Tileable ambient-occlusion maps are smoothed on the unique wrapped domain
+after neighborhood evaluation to remove derivative kinks introduced by the
+local occlusion maximum operation.
