@@ -55,6 +55,26 @@ class GraphTests(unittest.TestCase):
         ], output_node="src")
         self.assertTrue(any("disconnected from output" in e for e in validate_graph(g)))
 
+    def test_missing_output_node_rejected(self):
+        g = MaterialGraph(nodes=[GraphNode(id="s", type="source")])
+        self.assertTrue(any("output_node" in e for e in validate_graph(g)))
+
+    def test_unknown_output_node_rejected(self):
+        g = MaterialGraph(nodes=[GraphNode(id="s", type="source")], output_node="missing")
+        self.assertTrue(any("not in nodes" in e for e in validate_graph(g)))
+
+    def test_output_without_maps_rejected(self):
+        name = "m15_node_without_maps"
+        register_node(NodeType(name, inputs=(), outputs=("value",), fn=lambda p, c: {"value": 1}))
+        g = MaterialGraph(nodes=[GraphNode(id="out", type=name)], output_node="out")
+        self.assertTrue(any("expected output 'maps'" in e for e in validate_graph(g)))
+
+    def test_custom_output_maps_contract(self):
+        name = "m15_node_with_maps"
+        register_node(NodeType(name, inputs=(), outputs=("maps",), fn=lambda p, c: {"maps": object()}))
+        g = MaterialGraph(nodes=[GraphNode(id="out", type=name)], output_node="out")
+        self.assertEqual(validate_graph(g), [])
+
     def test_recipe_shim(self):
         r = MaterialRecipe(name="stone", size=32, seed=2,
                            layers=[{"node": "snow", "params": {"coverage": 0.4}}])

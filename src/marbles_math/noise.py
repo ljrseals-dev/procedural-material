@@ -88,17 +88,19 @@ def worley_noise(size: int, cells: int, seed: int,
 
 
 def periodic_1d_streak(size: int, seed: int, axis: int) -> np.ndarray:
-    """1D periodic noise, broadcast to (size, size) along the given axis.
-
-    Used by metal brushing so the field wraps in both directions.
-    """
-    if size < 2:
-        raise ValueError("size must be >= 2")
+    """Smooth 1D periodic field broadcast over the orthogonal axis."""
+    if size < 3:
+        raise ValueError("size must be >= 3")
     if axis not in (0, 1):
         raise ValueError("axis must be 0 or 1")
+    cells = max(2, size // 4)
     rng = np.random.default_rng(seed)
-    v = rng.random(size, dtype=np.float64)
-    # Tile the 1D field across the other axis; wrap is automatic.
+    lattice = rng.random(cells, dtype=np.float64)
+    coords = np.linspace(0.0, float(cells), size, endpoint=True)
+    base = np.floor(coords).astype(np.int64)
+    t = _fade(coords - base)
+    values = lattice[base % cells] * (1.0 - t) + lattice[(base + 1) % cells] * t
+    values[-1] = values[0]
     if axis == 0:
-        return np.broadcast_to(v[:, None], (size, size)).copy()
-    return np.broadcast_to(v[None, :], (size, size)).copy()
+        return np.broadcast_to(values[:, None], (size, size)).copy()
+    return np.broadcast_to(values[None, :], (size, size)).copy()

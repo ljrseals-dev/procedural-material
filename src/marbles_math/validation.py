@@ -30,8 +30,12 @@ def periodicity_report(array: np.ndarray, tolerance: float = 1e-6,
         # difference at the last edge; this is a seam-gradient continuity test.
         near_first = np.take(a, 1, axis=axis)
         near_last = np.take(a, -2, axis=axis)
-        d0 = near_first - first
-        d1 = last - near_last
+        next_first = np.take(a, 2, axis=axis)
+        next_last = np.take(a, -3, axis=axis)
+        # Second-order one-sided derivative estimates reduce the opposite
+        # truncation errors of first-order edge differences.
+        d0 = (-3.0 * first + 4.0 * near_first - next_first) * 0.5
+        d1 = (3.0 * last - 4.0 * near_last + next_last) * 0.5
         derivative_delta = np.abs(d0 - d1)
         results.append({
             "axis": axis,

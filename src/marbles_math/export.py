@@ -61,44 +61,84 @@ def write_png(path: Path, image: np.ndarray) -> None:
 
 
 def read_png(path: Path) -> np.ndarray:
-    """Independent PNG reader (validates our own writer + glTF references)."""
+    """Read only the narrow PNG subset emitted by write_png.
+
+    Supported: 8-bit grayscale/RGB, no interlace, compression/filter method
+    zero, and filter type zero. This is not a general PNG decoder.
+    """
     raw = Path(path).read_bytes()
-    if raw[:8] != b"\x89PNG\r\n\x1a\n":
+    if len(raw) > 128 * 1024 * 1024:
+        raise ValueError("PNG exceeds 128 MiB safety limit")
+    if len(raw) < 8 or raw[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
         raise ValueError("not a PNG")
     pos = 8
     w = h = color_type = None
     idat = bytearray()
+    seen_ihdr = seen_idat = seen_iend = False
     while pos < len(raw):
+        if pos + 12 > len(raw):
+            raise ValueError("truncated PNG chunk header")
         length = struct.unpack(">I", raw[pos:pos + 4])[0]
         tag = raw[pos + 4:pos + 8]
+        end = pos + 12 + length
+        if end > len(raw):
+            raise ValueError(f"truncated PNG chunk {tag!r}")
         data = raw[pos + 8:pos + 8 + length]
-        pos += 12 + length
+        stored_crc = struct.unpack(">I", raw[pos + 8 + length:end])[0]
+        actual_crc = zlib.crc32(tag + data) & 0xFFFFFFFF
+        if stored_crc != actual_crc:
+            raise ValueError(f"CRC mismatch in PNG chunk {tag.decode('ascii', 'replace')}")
+        pos = end
         if tag == b"IHDR":
+            if seen_ihdr or pos != 33 or length != 13:
+                raise ValueError("invalid or duplicate IHDR")
             w, h, bit, color_type, comp, filt, inter = struct.unpack(">IIBBBBB", data)
-            if bit != 8 or comp != 0 or filt != 0 or inter != 0:
-                raise ValueError("unsupported PNG encoding")
+            if w < 1 or h < 1 or w > 16384 or h > 16384 or w * h > 64_000_000:
+                raise ValueError("PNG dimensions exceed supported safety limits")
+            if bit != 8 or color_type not in (0, 2) or comp != 0 or filt != 0 or inter != 0:
+                raise ValueError("unsupported PNG encoding: expected 8-bit grayscale/RGB, no interlace")
+            seen_ihdr = True
         elif tag == b"IDAT":
+            if not seen_ihdr or seen_iend:
+                raise ValueError("IDAT appears outside image data section")
+            seen_idat = True
             idat.extend(data)
+            if len(idat) > 128 * 1024 * 1024:
+                raise ValueError("compressed PNG data exceeds safety limit")
         elif tag == b"IEND":
+            if length != 0 or not seen_ihdr or not seen_idat:
+                raise ValueError("invalid IEND or missing image data")
+            seen_iend = True
+            if pos != len(raw):
+                raise ValueError("trailing data after IEND")
             break
-    if w is None:
-        raise ValueError("missing IHDR")
-    channels = {0: 1, 2: 3}[color_type]
-    inflated = zlib.decompress(bytes(idat))
+        elif not seen_ihdr:
+            raise ValueError("IHDR must be the first PNG chunk")
+        elif tag and 65 <= tag[0] <= 90:
+            raise ValueError(f"unsupported critical PNG chunk {tag!r}")
+    if not (seen_ihdr and seen_idat and seen_iend):
+        raise ValueError("PNG missing IHDR, IDAT, or IEND")
+    channels = 1 if color_type == 0 else 3
     stride = w * channels
+    expected = h * (stride + 1)
+    decoder = zlib.decompressobj()
+    try:
+        inflated = decoder.decompress(bytes(idat), expected + 1)
+    except zlib.error as exc:
+        raise ValueError(f"invalid PNG compressed data: {exc}") from exc
+    if len(inflated) != expected or not decoder.eof or decoder.unconsumed_tail or decoder.unused_data:
+        raise ValueError("PNG decompressed data length is inconsistent or exceeds expected size")
     rows = []
     idx = 0
     for _ in range(h):
         if inflated[idx] != 0:
-            raise ValueError("only filter 0 is supported")
+            raise ValueError("only PNG filter 0 is supported")
         idx += 1
         rows.append(inflated[idx:idx + stride])
         idx += stride
     data = np.frombuffer(b"".join(rows), dtype=np.uint8)
-    if channels == 1:
-        return _from_u8(data.reshape((h, w)))
-    return _from_u8(data.reshape((h, w, 3)))
-
+    shape = (h, w) if channels == 1 else (h, w, 3)
+    return _from_u8(data.reshape(shape))
 
 def _read_header(f) -> tuple[bytes, int, int, int]:
     tokens: list[bytes] = []
@@ -184,8 +224,8 @@ def export_gltf_material(maps: MaterialMaps, output_dir: str | Path,
     Requires the exported files to exist in output_dir (call export_maps first
     with the same fmt). Raises if referenced files are missing.
     """
-    if fmt != "png":
-        raise ValueError("glTF image URIs require PNG; PPM is not a glTF core image format")
+    if fmt not in ("ppm", "png"):
+        raise ValueError("fmt must be 'ppm' or 'png'")
     out = Path(output_dir)
     uri_albedo = _uri_for(fmt, "albedo")
     uri_normal = _uri_for(fmt, "normal")
@@ -212,11 +252,6 @@ def export_gltf_material(maps: MaterialMaps, output_dir: str | Path,
         ],
         "materials": [{
             "name": material_name,
-            "extras": {"marblesMath": {
-                "ormChannels": {"R": "ambientOcclusion", "G": "roughness", "B": "metallic"},
-                "imageSha256": {u: hashlib.sha256((out / u).read_bytes()).hexdigest()
-                                for u in (uri_albedo, uri_normal, uri_orm)},
-            }},
             "pbrMetallicRoughness": {
                 "baseColorTexture": {"index": 0},
                 "metallicRoughnessTexture": {"index": 2},

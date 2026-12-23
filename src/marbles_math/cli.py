@@ -2,12 +2,16 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+
 from .generator import generate_material
 from .families import generate_family, FAMILIES
 from .export import export_maps, export_gltf_material, export_unreal_sidecar
 from .metrics import calibration_report, material_diversity_report, generate_batch
-from .graph import load_graph, evaluate_graph
-from .recipes import load_recipe, evaluate_recipe
+from .graph import load_graph, evaluate_graph, validate_graph
+from .validation import validate_material
+from .renderer import render_previews, render_reference_scenes
+from .gltf_validation import validate_gltf
+from .graph_batch import generate_graph_batch
 
 
 def _unit(x: str) -> float:
@@ -25,7 +29,7 @@ def _positive(x: str) -> float:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Generate a stylized procedural PBR material.")
+    p = argparse.ArgumentParser(description="Generate, validate, and render a procedural PBR material.")
     p.add_argument("--out", default="./material-output")
     p.add_argument("--size", type=int, default=256)
     p.add_argument("--seed", type=int, default=42)
@@ -40,80 +44,133 @@ def main() -> None:
     p.add_argument("--gltf", action="store_true")
     p.add_argument("--unreal", action="store_true")
     p.add_argument("--report", action="store_true")
+    p.add_argument("--validate", action="store_true", help="Write numerical material validation report")
+    p.add_argument("--validate-graph", action="store_true", help="Validate graph supplied by --recipe")
+    p.add_argument("--validate-gltf", action="store_true", help="Validate exported material.gltf")
+    p.add_argument("--render", action="store_true", help="Render deterministic sphere and plane previews")
+    p.add_argument("--reference-scenes", action="store_true", help="Render reference previews for all eight families")
     p.add_argument("--batch", type=int, default=0,
-                   help="If >0, generate N materials from batch_seed and write diversity.json")
-    p.add_argument("--recipe", default=None, help="Path to MaterialGraph/Recipe JSON")
+                   help="Generate N samples; graph recipes are evaluated as full graphs")
+    p.add_argument("--recipe", default=None, help="Path to MaterialGraph/legacy Recipe JSON")
     args = p.parse_args()
 
+    if args.size < 16:
+        p.error("--size must be >= 16")
+    if args.batch < 0:
+        p.error("--batch must be >= 0")
     if args.validate_graph and not args.recipe:
-        raise SystemExit("--validate-graph requires --recipe")
-    snow_opacity = args.snow_opacity if args.snow_buildup is None else args.snow_buildup
+        p.error("--validate-graph requires --recipe")
+    if args.gltf and args.format != "png":
+        p.error("--gltf requires --format png (PPM is not a glTF core image format)")
+    if args.unreal and args.format != "png":
+        p.error("--unreal requires --format png")
+
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-
+    graph = None
     recipe_targets = {}
     if args.recipe:
-        try:
-            g = load_graph(args.recipe)
-            maps = evaluate_graph(g)
-            name = g.family
-            recipe_targets = dict(g.params)
-            if g.nodes:
-                for n in g.nodes:
-                    if n.type == "snow":
-                        recipe_targets["snow_coverage"] = n.params.get("coverage", recipe_targets.get("snow_coverage"))
-                    if n.type == "moss":
-                        recipe_targets["moss_density"] = n.params.get("density", recipe_targets.get("moss_density"))
-        except Exception:
-            r = load_recipe(args.recipe)
-            maps = evaluate_recipe(r)
-            name = r.name
-            recipe_targets = dict(r.params)
+        graph = load_graph(args.recipe)
+        errors = validate_graph(graph)
+        if args.validate_graph:
+            graph_report = {"status": "PASS" if not errors else "FAIL", "errors": errors}
+            graph_path = out / "graph-validation.json"
+            graph_path.write_text(json.dumps(graph_report, indent=2))
+            print(graph_path)
+        if errors:
+            raise SystemExit("invalid graph: " + "; ".join(errors))
+        maps = evaluate_graph(graph)
+        name = graph.family
+        recipe_targets = dict(graph.params)
+        for node in graph.nodes:
+            if node.type == "snow":
+                recipe_targets["snow_coverage"] = node.params.get("coverage", recipe_targets.get("snow_coverage"))
+            elif node.type == "moss":
+                recipe_targets["moss_density"] = node.params.get("density", recipe_targets.get("moss_density"))
     else:
         name = args.family
+        snow_opacity = args.snow_opacity if args.snow_buildup is None else args.snow_buildup
         if args.family == "stone":
-            maps = generate_material(
-                size=args.size, seed=args.seed, tileable=args.tileable,
-                snow_coverage=args.snow_coverage, snow_opacity=snow_opacity,
-                moss_density=args.moss_density, normal_strength=args.normal_strength,
-            )
+            maps = generate_material(size=args.size, seed=args.seed, tileable=args.tileable,
+                                     snow_coverage=args.snow_coverage, snow_opacity=snow_opacity,
+                                     moss_density=args.moss_density,
+                                     normal_strength=args.normal_strength)
         else:
-            maps = generate_family(
-                args.family, size=args.size, seed=args.seed, tileable=args.tileable,
-                normal_strength=args.normal_strength,
-            )
+            maps = generate_family(args.family, size=args.size, seed=args.seed,
+                                   tileable=args.tileable,
+                                   normal_strength=args.normal_strength)
 
     paths = export_maps(maps, out, fmt=args.format)
     for path in paths:
         print(path)
-
     if args.gltf:
-        print(export_gltf_material(maps, out, material_name=f"M_{name}", fmt=args.format))
+        print(export_gltf_material(maps, out, material_name=f"M_{name}", fmt="png"))
     if args.unreal:
-        if args.format != "png":
-            raise SystemExit("--unreal requires --format png")
         print(export_unreal_sidecar(maps, out, material_name=f"M_{name}", fmt="png"))
 
     if args.report:
         target_snow = recipe_targets.get("snow_coverage", args.snow_coverage if name == "stone" else None)
         target_moss = recipe_targets.get("moss_density", args.moss_density if name == "stone" else None)
-        rep = calibration_report(maps, target_snow=target_snow, target_moss=target_moss)
-        rp = out / "calibration.json"
-        rp.write_text(json.dumps(rep, indent=2))
-        print(rp)
+        calibration = calibration_report(maps, target_snow=target_snow, target_moss=target_moss)
+        calibration_path = out / "calibration.json"
+        calibration_path.write_text(json.dumps(calibration, indent=2))
+        print(calibration_path)
 
-    if args.batch > 0:
-        if args.recipe:
-            # Honor recipe family/params for batch
-            batch = generate_batch(name, args.batch, size=args.size,
-                                   batch_seed=args.seed, tileable=args.tileable)
+    if args.validate or args.report:
+        validation = validate_material(maps, periodic=bool(graph and graph.tileable),
+                                        seed=graph.seed if graph else args.seed,
+                                        family=name, graph_id=graph.output_node if graph else None,
+                                        params=graph.params if graph else {})
+        validation_path = out / "material-validation.json"
+        validation_path.write_text(json.dumps(validation, indent=2, sort_keys=True))
+        print(validation_path)
+        if validation["status"] == "FAIL":
+            raise SystemExit(2)
+
+    if args.render:
+        render_report = render_previews(maps, out, material_name=f"M_{name}")
+        print(out / render_report["previews"]["sphere"])
+        print(out / render_report["previews"]["plane"])
+
+    if args.reference_scenes:
+        scenes = render_reference_scenes(out / "reference-scenes", size=args.size,
+                                         seed=args.seed, tileable=True)
+        scene_path = out / "reference-scenes.json"
+        scene_path.write_text(json.dumps(scenes, indent=2, sort_keys=True))
+        print(scene_path)
+
+    if args.validate_gltf:
+        gltf_path = out / "material.gltf"
+        if not gltf_path.is_file():
+            raise SystemExit("--validate-gltf requires an existing material.gltf (use --gltf)")
+        gltf_report = validate_gltf(gltf_path)
+        report_path = out / "gltf-validation.json"
+        report_path.write_text(json.dumps(gltf_report, indent=2))
+        print(report_path)
+        if gltf_report["status"] != "PASS":
+            raise SystemExit(2)
+
+    if args.batch:
+        if graph is not None:
+            samples = generate_graph_batch(graph, args.batch, args.seed,
+                                           output_dir=out / "graph-batch",
+                                           fmt=args.format)
+            summary = [{"seed": sample["seed"],
+                        "status": sample["validation"]["status"],
+                        "files": sample.get("files", [])} for sample in samples]
+            batch_path = out / "graph-batch.json"
+            batch_path.write_text(json.dumps(summary, indent=2))
+            print(batch_path)
+            if any(sample["status"] == "FAIL" for sample in summary):
+                raise SystemExit(2)
         else:
             batch = generate_batch(args.family, args.batch, size=args.size,
-                                   batch_seed=args.seed, tileable=args.tileable)
-        dr = material_diversity_report([m for _, m in batch])
-        dp = out / "diversity.json"
-        dp.write_text(json.dumps(dr, indent=2))
-        print(dp)
+                                   batch_seed=args.seed, tileable=args.tileable,
+                                   normal_strength=args.normal_strength)
+            diversity = material_diversity_report([maps for _, maps in batch])
+            batch_path = out / "diversity.json"
+            batch_path.write_text(json.dumps(diversity, indent=2))
+            print(batch_path)
 
 
 if __name__ == "__main__":
