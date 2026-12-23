@@ -120,3 +120,7 @@ misclassified solely by their scale.
 Normal-map seam derivatives are compared as changes in normalized vector
 magnitude, rather than treating RGB channel sign changes as independent scalar
 discontinuities.
+
+Normal-map seam derivatives are evaluated as angular change between adjacent
+unit vectors, in radians per texel, so the gate reflects PBR normal orientation
+rather than raw encoded RGB channel slopes.
