@@ -145,6 +145,22 @@ def normal_map(height: np.ndarray, strength: float = 5.0,
                     + 4.0 * np.roll(core, -1, axis=axis)
                     + np.roll(core, -2, axis=axis)
                 ) / 16.0
+        # Pair opposite samples near the seam and average their unit
+        # vectors. This enforces matching angular change on both sides while
+        # keeping the correction confined to a narrow periodic boundary band.
+        radius = min(5, (min(core.shape[:2]) - 1) // 2)
+        for axis in (0, 1):
+            for offset in range(1, radius + 1):
+                if axis == 0:
+                    pair = core[offset, :, :] + core[-offset, :, :]
+                    pair /= np.maximum(np.linalg.norm(pair, axis=-1, keepdims=True), 1e-12)
+                    core[offset, :, :] = pair
+                    core[-offset, :, :] = pair
+                else:
+                    pair = core[:, offset, :] + core[:, -offset, :]
+                    pair /= np.maximum(np.linalg.norm(pair, axis=-1, keepdims=True), 1e-12)
+                    core[:, offset, :] = pair
+                    core[:, -offset, :] = pair
         core /= np.maximum(np.linalg.norm(core, axis=-1, keepdims=True), 1e-12)
         vectors[:-1, :-1] = core
         vectors[-1, :-1] = core[0, :]
