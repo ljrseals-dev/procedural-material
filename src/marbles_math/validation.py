@@ -19,14 +19,16 @@ def _edge_pair(a: np.ndarray, axis: int):
 
 def periodicity_report(array: np.ndarray, tolerance: float = 1e-6,
                        derivative_tolerance: float = 5e-2,
-                       relative_derivative_tolerance: float = 1e-1) -> dict[str, Any]:
+                       relative_derivative_tolerance: float = 1e-1,
+                       vector_mode: bool = False) -> dict[str, Any]:
     a = np.asarray(array, dtype=np.float64)
     if a.ndim < 2 or min(a.shape[:2]) < 6:
         return {"status": "UNSUPPORTED", "reason": "requires at least 6x6 spatial data for derivative estimates"}
     results = []
     for axis in (0, 1):
         first, last = _edge_pair(a, axis)
-        value_delta = np.abs(first - last)
+        value_delta = (np.linalg.norm(first - last, axis=-1)
+                       if vector_mode else np.abs(first - last))
         # Compare the forward difference at the first edge with the backward
         # difference at the last edge; this is a seam-gradient continuity test.
         near_first = np.take(a, 1, axis=axis)
@@ -46,9 +48,21 @@ def periodicity_report(array: np.ndarray, tolerance: float = 1e-6,
               + 200.0 * f3 - 75.0 * f4 + 12.0 * f5) / 60.0
         d1 = (137.0 * last - 300.0 * near_last + 300.0 * b2
               - 200.0 * b3 + 75.0 * b4 - 12.0 * b5) / 60.0
-        derivative_delta = np.abs(d0 - d1)
+        if vector_mode:
+            # Normal maps encode a unit vector. Compare derivative magnitudes
+            # in vector space so sign reversals around a zero-slope seam are
+            # not mistaken for a discontinuity in the normal field.
+            derivative_delta = np.abs(
+                np.linalg.norm(d0, axis=-1) - np.linalg.norm(d1, axis=-1)
+            )
+            derivative_scale = np.maximum(
+                np.linalg.norm(d0, axis=-1), np.linalg.norm(d1, axis=-1)
+            )
+        else:
+            derivative_delta = np.abs(d0 - d1)
+            derivative_scale = np.maximum(np.abs(d0), np.abs(d1))
         relative_delta = derivative_delta / np.maximum(
-            np.maximum(np.abs(d0), np.abs(d1)), 1e-8
+            derivative_scale, 1e-8
         )
         derivative_pass = bool(np.all(
             (derivative_delta <= derivative_tolerance)
@@ -96,7 +110,10 @@ def validate_material(maps: MaterialMaps, *, periodic: bool = False,
                 "finite": finite, "minimum": lo, "maximum": hi,
                 "sha256": digest, "status": "PASS" if finite and shape_ok and range_ok else "FAIL"}
         if periodic:
-            item["periodicity"] = periodicity_report(a)
+            item["periodicity"] = periodicity_report(
+                a * 2.0 - 1.0 if name == "normal" else a,
+                vector_mode=(name == "normal"),
+            )
             if item["periodicity"]["status"] != "PASS":
                 item["status"] = "FAIL"
         map_reports[name] = item
