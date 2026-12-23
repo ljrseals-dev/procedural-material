@@ -76,7 +76,7 @@ def main() -> None:
             graph_report = {"status": "PASS" if not errors else "FAIL", "errors": errors}
             graph_path = out / "graph-validation.json"
             graph_path.write_text(json.dumps(graph_report, indent=2))
-            print(graph_path)
+            print(f"{graph_report['status']}: graph validation -> {graph_path}")
         if errors:
             raise SystemExit("invalid graph: " + "; ".join(errors))
         maps = evaluate_graph(graph)
@@ -123,8 +123,8 @@ def main() -> None:
                                         params=graph.params if graph else {})
         validation_path = out / "material-validation.json"
         validation_path.write_text(json.dumps(validation, indent=2, sort_keys=True))
-        print(validation_path)
-        if validation["status"] == "FAIL":
+        print(f"{validation['status']}: material validation -> {validation_path}")
+        if validation["status"] != "PASS":
             raise SystemExit(2)
 
     if args.render:
@@ -146,7 +146,7 @@ def main() -> None:
         gltf_report = validate_gltf(gltf_path)
         report_path = out / "gltf-validation.json"
         report_path.write_text(json.dumps(gltf_report, indent=2))
-        print(report_path)
+        print(f"{gltf_report['status']}: glTF structure validation -> {report_path} (independent validator: {gltf_report['independent_validator']})")
         if gltf_report["status"] != "PASS":
             raise SystemExit(2)
 
@@ -160,8 +160,8 @@ def main() -> None:
                         "files": sample.get("files", [])} for sample in samples]
             batch_path = out / "graph-batch.json"
             batch_path.write_text(json.dumps(summary, indent=2))
-            print(batch_path)
-            if any(sample["status"] == "FAIL" for sample in summary):
+            print(f"{'PASS' if all(sample['status'] == 'PASS' for sample in summary) else 'FAIL'}: graph batch -> {batch_path}")
+            if any(sample["status"] != "PASS" for sample in summary):
                 raise SystemExit(2)
         else:
             batch = generate_batch(args.family, args.batch, size=args.size,
