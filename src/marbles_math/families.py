@@ -154,7 +154,8 @@ def generate_fabric(size=256, seed=42, tileable=True, texel_size=None,
     )
     warp = 0.5 + 0.5 * np.sin(xx)
     weft = 0.5 + 0.5 * np.sin(yy)
-    weave = np.where((np.floor(xx / np.pi) + np.floor(yy / np.pi)) % 2 == 0, warp, weft)
+    checker = 0.5 + 0.5 * np.cos(xx) * np.cos(yy)
+    weave = checker * warp + (1.0 - checker) * weft
     fiber = fractal_noise(size, seed, octaves=3, base_cells=weave_cells, tileable=tileable)
     height = np.clip(0.75 * weave + 0.25 * fiber, 0.0, 1.0)
     color = np.array(base_color, dtype=np.float64)
