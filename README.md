@@ -96,3 +96,6 @@ scene command.
 Tileable Worley fields apply a periodic-domain binomial smoothing pass to
 remove nearest-feature derivative cusps at the wrap boundary while preserving
 their procedural cellular character.
+
+Periodic normal maps are smoothed and renormalized on the unique periodic
+domain after height-gradient evaluation to maintain stable seam derivatives.
