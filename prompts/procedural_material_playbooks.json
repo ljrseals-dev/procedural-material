@@ -346,7 +346,9 @@
         "snow",
         "moss"
       ],
-      "supported_graph_nodes": [],
+      "supported_graph_nodes": [
+        "source"
+      ],
       "inputs": [
         "size (integer >= 16)",
         "seed (integer)",
@@ -360,9 +362,10 @@
         "Do not claim a validation or export gate passed without its report"
       ],
       "acceptance_checks": [
-        "typed_nodes",
-        "ports",
-        "topological_order"
+        "source node registration",
+        "typed ports",
+        "topological order",
+        "explicit maps output"
       ],
       "output_contract": [
         "State exact family, size, seed, and tileable setting",
