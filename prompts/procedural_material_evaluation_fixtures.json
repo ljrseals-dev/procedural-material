@@ -1,0 +1,801 @@
+{
+  "schema": "marbles-math.prompt-playbook-evaluations.v1",
+  "fixture_count": 27,
+  "fixtures": [
+    {
+      "id": "case.01",
+      "title": "Stone surface study acceptance fixture",
+      "playbook_id": "surface.stone",
+      "input": {
+        "family": "stone",
+        "size": 32,
+        "seed": 410,
+        "tileable": true
+      },
+      "expected": {
+        "playbook_id": "surface.stone",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.02",
+      "title": "Wood grain and planks acceptance fixture",
+      "playbook_id": "surface.wood",
+      "input": {
+        "family": "wood",
+        "size": 32,
+        "seed": 411,
+        "tileable": true
+      },
+      "expected": {
+        "playbook_id": "surface.wood",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.03",
+      "title": "Brushed metal finish acceptance fixture",
+      "playbook_id": "surface.metal",
+      "input": {
+        "family": "metal",
+        "size": 32,
+        "seed": 412,
+        "tileable": true
+      },
+      "expected": {
+        "playbook_id": "surface.metal",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.04",
+      "title": "Glazed ceramic surface acceptance fixture",
+      "playbook_id": "surface.ceramic",
+      "input": {
+        "family": "ceramic",
+        "size": 32,
+        "seed": 413,
+        "tileable": true
+      },
+      "expected": {
+        "playbook_id": "surface.ceramic",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.05",
+      "title": "Leather grain acceptance fixture",
+      "playbook_id": "surface.leather",
+      "input": {
+        "family": "leather",
+        "size": 32,
+        "seed": 414,
+        "tileable": true
+      },
+      "expected": {
+        "playbook_id": "surface.leather",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.06",
+      "title": "Woven fabric acceptance fixture",
+      "playbook_id": "surface.fabric",
+      "input": {
+        "family": "fabric",
+        "size": 32,
+        "seed": 415,
+        "tileable": true
+      },
+      "expected": {
+        "playbook_id": "surface.fabric",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.07",
+      "title": "Snow and ice surface acceptance fixture",
+      "playbook_id": "surface.snow",
+      "input": {
+        "family": "snow",
+        "size": 32,
+        "seed": 416,
+        "tileable": true
+      },
+      "expected": {
+        "playbook_id": "surface.snow",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.08",
+      "title": "Moss growth surface acceptance fixture",
+      "playbook_id": "surface.moss",
+      "input": {
+        "family": "moss",
+        "size": 32,
+        "seed": 417,
+        "tileable": true
+      },
+      "expected": {
+        "playbook_id": "surface.moss",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.09",
+      "title": "Material graph foundation acceptance fixture",
+      "playbook_id": "graph.base",
+      "input": {
+        "family": "stone",
+        "size": 32,
+        "seed": 418,
+        "tileable": false
+      },
+      "expected": {
+        "playbook_id": "graph.base",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.10",
+      "title": "Snow graph overlay acceptance fixture",
+      "playbook_id": "graph.snow-overlay",
+      "input": {
+        "family": "stone",
+        "size": 32,
+        "seed": 419,
+        "tileable": false
+      },
+      "expected": {
+        "playbook_id": "graph.snow-overlay",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.11",
+      "title": "Moss graph overlay acceptance fixture",
+      "playbook_id": "graph.moss-overlay",
+      "input": {
+        "family": "stone",
+        "size": 32,
+        "seed": 420,
+        "tileable": false
+      },
+      "expected": {
+        "playbook_id": "graph.moss-overlay",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.12",
+      "title": "Normal-map graph stage acceptance fixture",
+      "playbook_id": "graph.normal-rebuild",
+      "input": {
+        "family": "stone",
+        "size": 32,
+        "seed": 421,
+        "tileable": false
+      },
+      "expected": {
+        "playbook_id": "graph.normal-rebuild",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.13",
+      "title": "Ambient-occlusion graph stage acceptance fixture",
+      "playbook_id": "graph.ao-stage",
+      "input": {
+        "family": "stone",
+        "size": 32,
+        "seed": 422,
+        "tileable": false
+      },
+      "expected": {
+        "playbook_id": "graph.ao-stage",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.14",
+      "title": "Material map validation acceptance fixture",
+      "playbook_id": "quality.material-validation",
+      "input": {
+        "family": "stone",
+        "size": 32,
+        "seed": 423,
+        "tileable": true
+      },
+      "expected": {
+        "playbook_id": "quality.material-validation",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.15",
+      "title": "Seamless tiling acceptance acceptance fixture",
+      "playbook_id": "quality.tileability",
+      "input": {
+        "family": "stone",
+        "size": 32,
+        "seed": 424,
+        "tileable": true
+      },
+      "expected": {
+        "playbook_id": "quality.tileability",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.16",
+      "title": "Seeded determinism check acceptance fixture",
+      "playbook_id": "quality.determinism",
+      "input": {
+        "family": "stone",
+        "size": 32,
+        "seed": 425,
+        "tileable": true
+      },
+      "expected": {
+        "playbook_id": "quality.determinism",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.17",
+      "title": "Graph structural validation acceptance fixture",
+      "playbook_id": "quality.graph-validation",
+      "input": {
+        "family": "stone",
+        "size": 32,
+        "seed": 426,
+        "tileable": true
+      },
+      "expected": {
+        "playbook_id": "quality.graph-validation",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.18",
+      "title": "Eight-family reference review acceptance fixture",
+      "playbook_id": "quality.reference-scenes",
+      "input": {
+        "family": "stone",
+        "size": 32,
+        "seed": 427,
+        "tileable": true
+      },
+      "expected": {
+        "playbook_id": "quality.reference-scenes",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.19",
+      "title": "PNG map export acceptance fixture",
+      "playbook_id": "export.png-maps",
+      "input": {
+        "family": "stone",
+        "size": 32,
+        "seed": 428,
+        "tileable": false
+      },
+      "expected": {
+        "playbook_id": "export.png-maps",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.20",
+      "title": "glTF material export acceptance fixture",
+      "playbook_id": "export.gltf",
+      "input": {
+        "family": "stone",
+        "size": 32,
+        "seed": 429,
+        "tileable": false
+      },
+      "expected": {
+        "playbook_id": "export.gltf",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.21",
+      "title": "Unreal descriptor export acceptance fixture",
+      "playbook_id": "export.unreal-sidecar",
+      "input": {
+        "family": "metal",
+        "size": 32,
+        "seed": 430,
+        "tileable": false
+      },
+      "expected": {
+        "playbook_id": "export.unreal-sidecar",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.22",
+      "title": "Content hash manifest acceptance fixture",
+      "playbook_id": "export.hash-manifest",
+      "input": {
+        "family": "stone",
+        "size": 32,
+        "seed": 431,
+        "tileable": false
+      },
+      "expected": {
+        "playbook_id": "export.hash-manifest",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.23",
+      "title": "MARBLEBOUND biome surface acceptance fixture",
+      "playbook_id": "game.biome-surface",
+      "input": {
+        "family": "moss",
+        "size": 32,
+        "seed": 432,
+        "tileable": false
+      },
+      "expected": {
+        "playbook_id": "game.biome-surface",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.24",
+      "title": "MARBLEBOUND relic material acceptance fixture",
+      "playbook_id": "game.relic-material",
+      "input": {
+        "family": "metal",
+        "size": 32,
+        "seed": 433,
+        "tileable": false
+      },
+      "expected": {
+        "playbook_id": "game.relic-material",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.25",
+      "title": "MARBLEBOUND asset regression acceptance fixture",
+      "playbook_id": "game.asset-regression",
+      "input": {
+        "family": "wood",
+        "size": 32,
+        "seed": 434,
+        "tileable": false
+      },
+      "expected": {
+        "playbook_id": "game.asset-regression",
+        "required_contract_fields": [
+          "status",
+          "inputs",
+          "outputs",
+          "evidence"
+        ],
+        "status_values": [
+          "PASS",
+          "FAIL",
+          "UNSUPPORTED",
+          "NOT RUN"
+        ]
+      },
+      "assertions": [
+        "Fixture references an existing playbook",
+        "Fixture does not assert success without generated evidence"
+      ]
+    },
+    {
+      "id": "case.26",
+      "title": "Periodic seam regression",
+      "playbook_id": "quality.tileability",
+      "input": {
+        "family": "fabric",
+        "size": 32,
+        "seed": 410,
+        "tileable": true
+      },
+      "expected": {
+        "required_checks": [
+          "boundary_values",
+          "boundary_derivatives"
+        ],
+        "unsupported_below_size": 6
+      },
+      "assertions": [
+        "Tileability requires measured seam checks"
+      ]
+    },
+    {
+      "id": "case.27",
+      "title": "Graph output-port regression",
+      "playbook_id": "quality.graph-validation",
+      "input": {
+        "family": "stone",
+        "size": 32,
+        "seed": 42,
+        "tileable": false,
+        "graph_nodes": [
+          "source",
+          "normal"
+        ],
+        "output_node": "normal"
+      },
+      "expected": {
+        "required_output": "maps",
+        "reject_unknown_ports": true
+      },
+      "assertions": [
+        "Selected output must expose maps",
+        "All declared nodes must contribute to selected output"
+      ]
+    }
+  ]
+}
